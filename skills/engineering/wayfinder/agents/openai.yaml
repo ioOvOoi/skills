@@ -1,5 +1,5 @@
 interface:
   display_name: "Wayfinder"
-  short_description: "Map a large effort as decision tickets"
+  short_description: "为超大型技术美术与管线开荒工程绘制共享决策地图并逐个消除技术迷雾"
 policy:
   allow_implicit_invocation: false

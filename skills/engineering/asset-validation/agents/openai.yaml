@@ -1,0 +1,3 @@
+interface:
+  display_name: "Asset Validation"
+  short_description: "UE5 与 Godot 4 自动化资产门禁与导入管线校验规范"

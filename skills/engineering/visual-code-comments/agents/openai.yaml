@@ -1,0 +1,3 @@
+interface:
+  display_name: "Visual Flow Comments"
+  short_description: "在 Shader、VEX 与管线代码中编写节点流思维的轻量级可视化流程图注释"

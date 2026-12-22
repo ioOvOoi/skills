@@ -1,54 +1,54 @@
 ---
 name: to-questionnaire
-description: Turn a decision you can't fully answer into a questionnaire for someone else to fill in.
+description: 当关键美术或技术决策卡在主美、渲染主程、动画师或策划手里时，生成一份发给对方填写的精简 Markdown 决策问卷。
 disable-model-invocation: true
 ---
 
-Turn something the user can't answer alone into a **questionnaire**: a Markdown document they hand to one person to fill in async, or fill out together over a meeting. The recipient holds knowledge the user lacks; the questionnaire pulls it out of them.
+# To Questionnaire (跨工种异步决策问卷生成器)
 
-**Grill the send, not the subject.** Interview the user only about the _send_, which they can always answer: who it goes to, and what they need back. The questions in the document then target the **gap** between what the recipient knows and what the user needs.
+技术美术经常夹在主美、程序和策划中间：很多管线规格拍不了板，不是代码写不出来，而是关键边界条件在别人脑子里（比如主美还没定死镜头会不会拉到脸部特写，或者主程还没定移动端最低兼容机型）。
 
+本技能把你无法独自拍板的悬念变成一份结构清爽的 **Markdown 发现式问卷**，发给那位握有答案的同事异步填写（或开会对着填 5 分钟）。
 
-1. **Who is it going to?** Ask, in one exchange, the recipient's role, expertise, and relationship to the user. This fixes the questionnaire's tone and how much context it must carry. Done when you know who the recipient is and what they know that the user doesn't.
+**核心心法：只拷问“发送背景（The Send）”，不拷问你本就不知道的技术答案。**
 
-2. **What do you need back?** Ask, in one exchange, the specific decisions or facts the user can't resolve alone and needs from this person. Done when you have a concrete list of what the user must walk away able to do or decide.
+## 三步生成流程
 
-3. **Write the questionnaire.** Draft questions aimed at the gap from steps 1–2, following the Document structure below. Write it to `to-questionnaire-<slug>.md` in the current directory (slug from the topic) and report the path. Done when the file exists and every item the user named in step 2 is covered by a question.
+1. **问清发给谁（1 轮问答）**：收件人是什么角色（主美 / 角色组长 / 引擎主程 / 关卡策划）？他们懂什么、不懂什么底层黑话？这决定了问卷是用视觉表现语言还是用渲染帧预算语言提问。
+2. **问清你必须拿回什么决策（1 轮问答）**：你手里卡着哪几个具体决定，必须等对方表态后才能继续写 Shader 或定导出规范？
+3. **落盘生成问卷**：针对“对方掌握的信息”与“你做规格所需的决策”之间的缺口起草问题，保存为当前目录下的 `to-questionnaire-<slug>.md` 并汇报路径。
 
-## Document structure
+## 问卷排版规范
 
-Frame the document as a **discovery questionnaire**: the user lacks context, the recipient holds it. Order questions most-important-first, since async means you may only get one pass, and group them under `##` headings by theme once there are more than a handful. Write it using the template below.
+- 最关键的问题排在最前面；
+- 用收件人本工种的语言提问（问主美别问“要不要开 BC7 压缩”，要问“法线过渡带在特写镜头下能否接受轻微色阶，以换取贴图内存减半”）；
+- 每个问题只问一件事，不写复合连环问；在容易产生误解的问题下方附一行斜体 `_为什么问这个：它将直接决定……_`，并留出引用块 `>` 供对方直接打字作答：
 
-<questionnaire-template>
+```markdown
+# <问卷标题>
 
-# <Questionnaire title>
+**目的:** 这份问卷用于敲定哪项即将开工的技术美术方案。
+**发起人:** <你> | **收件人:** <对方角色> | **填写结果去向:** <如：直接决定地表母材质与导出工具规格>
 
-**Purpose:** why this questionnaire exists and the decision riding on it.
+## 背景简述
 
-**From:** <the user>, **To:** <the recipient>, **How your answers will be used:** <where they go>
+用不超过一段话帮对方快速进入语境。
 
-## Context
+## 填写说明
 
-One paragraph orienting a recipient who wasn't in the user's head. Enough to answer well, not a page.
+预计耗时与期望反馈时间。拿不准的项直接填“暂不确定”也极有价值，无需留白纠结。
 
-## How to answer
+## <主题分组>
 
-Deadline and rough effort. Partial answers and "I don't know" are useful: flag anything you're unsure of rather than skipping it.
+### 镜头在实机游玩中距离角色面部最近会推到多近？
 
-## <Theme heading>
-
-One `##` section per theme. Under each, its questions, most-important-first. Every question is one idea, never compound, with an answer stub directly beneath, and a one-line _why this matters_ only where the question could be misread or invite a throwaway answer.
-
-<question-example>
-### What load is the system expected to handle at launch?
-
-_Why this matters: it decides whether we provision for burst traffic now or defer it._
+_为什么问这个：决定我们是否需要为角色皮肤单独引入双层微细节法线贴图与次表面散射开关。_
 
 >
-</question-example>
 
-## Anything else?
+## 其他补充
 
-A closing catch-all: anything we didn't ask that we should know?
+还有哪些我们没问到、但你觉得这套管线必须提前考虑的制作习惯或痛点？
 
-</questionnaire-template>
+>
+```

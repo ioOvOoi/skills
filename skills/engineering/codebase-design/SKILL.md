@@ -1,114 +1,80 @@
 ---
 name: codebase-design
-description: Shared vocabulary for designing deep modules. Use when the user wants to design or improve a module's interface, find deepening opportunities, decide where a seam goes, make code more testable or AI-navigable, or when another skill needs the deep-module vocabulary.
+description: "设计深模块（Deep Modules）的统一架构语言与原则。当用户想要设计或重构母材质/Shader Include 分层、编辑器插件、DCC 资产管线模块接口、寻找架构深化机会、提升工具无头可测性或被其他技能引用架构词汇时启用。"
 ---
 
-# Codebase Design
+# Codebase & Pipeline Design (技术美术深模块设计准则)
 
-Design **deep modules**: a lot of behaviour behind a small interface, placed at a clean seam, testable through that interface. Use this language and these principles wherever code is being designed or restructured. The aim is leverage for callers, locality for maintainers, and testability for everyone.
+设计**深模块（Deep Modules）**：用极简、语义清晰的公共接口，把复杂的底层数学、引擎兼容细节与脏活隐藏在干净的接缝背后，并能直接通过该接口进行验证。无论你在设计一套 UE5 母材质函数库、一个 Godot `.gdshaderinc` 渲染模块，还是一套 Houdini/Blender 到引擎的自动化导出插件，全部通用同一套设计语言。
 
-## Glossary
+## 核心架构词汇（请精确使用，不要用含糊词替代）
 
-Use these terms exactly: don't substitute "component," "service," "API," or "boundary." Consistent language is the whole point.
+**Module（模块）**: 任何拥有“公共接口 + 内部实现”的单元，尺度不限：可以是一个 `.gdshaderinc` / `.ush` 着色函数包、一棵 UE `MaterialFunction (MF_*)`、一个 Python 资产处理器类，或整个编辑器插件子系统。_避免混用_: 组件（易与 UE ActorComponent 混淆）、服务。
 
-**Module**: anything with an interface and an implementation. Deliberately scale-agnostic: a function, class, package, or tier-spanning slice. _Avoid_: unit, component, service.
+**Interface（接口）**: 调用方（美术师、下游脚本或测试）正确使用该模块所必须知道的**全部契约**：不仅包括函数签名或材质 `uniform` 参数列表，还包括坐标空间约定（世界空间还是切线空间？单位是厘米还是米？）、数值有效范围、静态开关开销以及性能特征。_避免混用_: API、签名（太窄，忽略了空间与预算契约）。
 
-**Interface**: everything a caller must know to use the module correctly: the type signature, but also invariants, ordering constraints, error modes, required configuration, and performance characteristics. _Avoid_: API, signature (too narrow, they refer only to the type-level surface).
+**Implementation（实现）**: 模块内部封装的具体算式、节点连线或数据处理代码。
 
-**Implementation**: what's inside a module, its body of code. Distinct from **Adapter**: a thing can be a small adapter with a large implementation (a Postgres repo) or a large adapter with a small implementation (an in-memory fake). Reach for "adapter" when the seam is the topic; "implementation" otherwise.
+**Depth（深度）**: 接口处的杠杆率。调用方每学习一个参数或入口，能换来多少可靠的能力。**深模块**拥有窄而语义清晰的接口和深厚的内部实现（例如：暴露 `Wetness (0~1)` 与 `PuddleMask` 两个参数，内部自动完成漫反射孔隙压暗、粗糙度重映射、法线平坦化与菲涅尔修正）；**浅模块**的接口几乎和内部实现一样繁琐（例如：把内部 12 个中间 `Multiply`、`Power`、`Bias` 系数原封不动全拉成材质参数丢给美术师）。
 
-**Depth**: leverage at the interface. The amount of behaviour a caller (or test) can exercise per unit of interface they have to learn. A module is **deep** when a large amount of behaviour sits behind a small interface, **shallow** when the interface is nearly as complex as the implementation.
+**Seam（接缝）**_(Michael Feathers)_: 不必改动模块内部代码就能切换外部连接或观测行为的分界位置。把接缝放在哪里（例如放在“DCC 导出的中间 JSON 清单”还是“引擎导入后的后处理钩子”）是独立的关键架构决策。
 
-**Seam** _(Michael Feathers)_: a place where you can alter behaviour without editing in that place; the *location* at which a module's interface lives. Where to put the seam is its own design decision, distinct from what goes behind it. _Avoid_: boundary (overloaded with DDD's bounded context).
+**Adapter（适配器）**: 在接缝处对接具体宿主环境的薄层实现。例如：同一个无头网格检查模块，配一个 `UEEditorMenuAdapter` 供编辑器右键调用，再配一个 `CLIHeadlessAdapter` 供命令行批处理调用。
 
-**Adapter**: a concrete thing that satisfies an interface at a seam. Describes *role* (what slot it fills), not substance (what's inside).
+**Leverage（杠杆率）**: 调用方从模块深度中获得的红利：一处深实现，惠及 N 个材质实例、M 个关卡与自动化校验。
 
-**Leverage**: what callers get from depth. More capability per unit of interface they learn. One implementation pays back across N call sites and M tests.
+**Locality（局部性）**: 维护者从模块深度中获得的红利：引擎升级、光照公式修正或路径规则调整集中在同一模块内完成，一处修好、全工程生效，不必满工程改 200 个分散的材质球或蓝图。
 
-**Locality**: what maintainers get from depth. Change, bugs, knowledge, and verification concentrate in one place rather than spreading across callers. Fix once, fixed everywhere.
+## 深模块 vs 浅模块直观对比
 
-## Deep vs shallow
-
-**Deep module** = small interface + lots of implementation:
+**深模块（追求的目标）** = 窄而语义化的接口 + 深藏不露的复杂实现：
 
 ```
-┌─────────────────────┐
-│   Small Interface   │  ← Few methods, simple params
-├─────────────────────┤
-│                     │
-│  Deep Implementation│  ← Complex logic hidden
-│                     │
-└─────────────────────┘
+┌─────────────────────────┐
+│   窄接口（3 个语义参数）   │  <- 美术师/调用方一眼看懂，绝不误填
+├─────────────────────────┤
+│                         │
+│   深实现（空间变换、精度   │  <- 脏活、保护与引擎细节全部锁在内部
+│   防爆、能量守恒与缓存）   │
+│                         │
+└─────────────────────────┘
 ```
 
-**Shallow module** = large interface + little implementation (avoid):
+**浅模块（必须消灭的反模式）** = 宽大裸露的接口 + 极薄的透传实现：
 
 ```
-┌─────────────────────────────────┐
-│       Large Interface           │  ← Many methods, complex params
-├─────────────────────────────────┤
-│  Thin Implementation            │  ← Just passes through
-└─────────────────────────────────┘
+┌─────────────────────────────────────┐
+│   宽接口（20 个底层系数与内部路径）    │  <- 美术师不敢调，一改内部全碎
+├─────────────────────────────────────┤
+│   薄透传层（只是把参数原样往下传）      │
+└─────────────────────────────────────┘
 ```
 
-When designing an interface, ask:
+## 四大设计原则
 
-- Can I reduce the number of methods?
-- Can I simplify the parameters?
-- Can I hide more complexity inside?
+- **深度是接口的属性，而非代码行数**：哪怕内部由多个小巧的辅助函数组合而成，只要它们不泄漏到外部接口上，模块依然是深的。
+- **删除测试（The Deletion Test）**：想象删掉这个中间模块（比如某个薄包装蓝图函数库或某层透传 `MF_`）。如果总复杂度随之消失，说明它只是无用传声筒；如果删掉它之后，相同的复杂处理被迫散落重复到 N 个调用点，说明它真正挣到了自己的位置。
+- **接口即验证表面（The Interface is the Test Surface）**：外部调用方与自动化校验穿过同一条接缝。在管线工具中，**严禁把核心业务处理直接写在 `EditorUtilityWidget` 或 Godot `EditorPlugin` 的 UI 按钮槽函数里**！把核心做成纯数据输入输出的深模块，UI 只做薄壳转发。
+- **一个适配器只是假想接缝，两个适配器才是真接缝**：除非确实存在两种宿主场景（例如“DCC 实时预览 + 命令行批处理”或“UE 适配器 + Godot 适配器”或“生产环境 + 离线单元测试”），否则不要为了炫技凭空套一层抽象接口类。
 
-## Principles
+## 为可验证与易维护而设计
 
-- **Depth is a property of the interface, not the implementation.** A deep module can be internally composed of small, mockable, swappable parts; they just aren't part of the interface. A module can have **internal seams** (private to its implementation, used by its own tests) as well as the **external seam** at its interface.
-- **The deletion test.** Imagine deleting the module. If complexity vanishes, it was a pass-through. If complexity reappears across N callers, it was earning its keep.
-- **The interface is the test surface.** Callers and tests cross the same seam. If you want to test *past* the interface, the module is probably the wrong shape.
-- **One adapter means a hypothetical seam. Two adapters means a real one.** Don't introduce a seam unless something actually varies across it.
+1. **接收提取好的数据或依赖，不要在内部硬抓全局编辑器状态**：
 
-## Designing for testability
+   ```python
+   # 易验证、可批处理（深模块纯接口）
+   def optimize_lod_chain(mesh_stats: MeshStats, target_platform: PlatformProfile) -> LodPlan:
+       ...
 
-Good interfaces make testing natural:
-
-1. **Accept dependencies, don't create them.**
-
-   ```typescript
-   // Testable
-   function processOrder(order, paymentGateway) {}
-
-   // Hard to test
-   function processOrder(order) {
-     const gateway = new StripeGateway();
-   }
+   # 绑死编辑器 UI 上下文，无法无头批处理
+   def optimize_lod_chain():
+       selected = unreal.EditorUtilityLibrary.get_selected_assets()
+       ...
    ```
 
-2. **Return results, don't produce side effects.**
+2. **返回明确的数据结果或变更补丁，把有副作用的磁盘/二进制写入留在最外层适配器**：让 Dry-run（试运行预览）与正式落盘共享 100% 同一套计算逻辑。
 
-   ```typescript
-   // Testable
-   function calculateDiscount(cart): Discount {}
+## 进阶参考
 
-   // Hard to test
-   function applyDiscount(cart): void {
-     cart.total -= discount;
-   }
-   ```
-
-3. **Small surface area.** Fewer methods = fewer tests needed. Fewer params = simpler test setup.
-
-## Relationships
-
-- A **Module** has exactly one **Interface** (the surface it presents to callers and tests).
-- **Depth** is a property of a **Module**, measured against its **Interface**.
-- A **Seam** is where a **Module**'s **Interface** lives.
-- An **Adapter** sits at a **Seam** and satisfies the **Interface**.
-- **Depth** produces **Leverage** for callers and **Locality** for maintainers.
-
-## Rejected framings
-
-- **Depth as ratio of implementation-lines to interface-lines** (Ousterhout): rewards padding the implementation. We use depth-as-leverage instead.
-- **"Interface" as the TypeScript `interface` keyword or a class's public methods**: too narrow: interface here includes every fact a caller must know.
-- **"Boundary"**: overloaded with DDD's bounded context. Say **seam** or **interface**.
-
-## Going deeper
-
-- **Deepening a cluster given its dependencies**, see [DEEPENING.md](DEEPENING.md): dependency categories, seam discipline, and replace-don't-layer testing.
-- **Exploring alternative interfaces**, see [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md): spin up parallel sub-agents to design the interface several radically different ways, then compare on depth, locality, and seam placement.
+- **按依赖类型安全深化一簇浅模块** -> 阅读 [DEEPENING.md](DEEPENING.md)
+- **针对同一需求并行探索多套截然不同的接口方案（Design It Twice）** -> 阅读 [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md)

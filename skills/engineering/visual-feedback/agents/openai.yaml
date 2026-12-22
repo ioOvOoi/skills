@@ -1,0 +1,3 @@
+interface:
+  display_name: "Visual & MCP Feedback Loop"
+  short_description: "通过引擎/DCC 的 MCP 实时桥接或多模态四宫格抓图消除 AI 运行时眼盲"

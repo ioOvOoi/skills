@@ -1,39 +1,47 @@
 ---
 name: tdd
-description: Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions "red-green-refactor", or wants integration tests.
+description: "面向技术美术与游戏工程的测试驱动开发（红 -> 绿垂直切片闭环）。当用户需要为 DCC/引擎管线工具、资产校验器、程序化几何/数据算法或引擎模块编写可靠测试，或提及“先写测试 / red-green”时启用。"
 ---
 
-# Test-Driven Development
+# Test-Driven Development (技术美术与管线测试驱动纪律)
 
-TDD is the red → green loop. This skill is the reference that makes that loop produce tests worth keeping: what a good test is, where tests go, the anti-patterns, and the rules of the loop. Every section applies on every cycle: consult them before and during the loop, not after.
+在游戏技术美术工作中，最大的测试误区有两个：一是管线脚本和编辑器工具完全裸奔，每次改两行导出代码就炸掉美术组半天的资产；二是生搬硬套 Web 开发习惯，给主观视觉审美硬写毫无意义的假单元测试。
 
-When exploring the codebase, read `GLOSSARY.md` (if it exists) so test names and interface vocabulary match the project's domain language, and respect ADRs in the area you're touching.
+本技能定义了一条清晰、务实的 **红 -> 绿（Red -> Green）** 闭环：在**确定性接缝**上严格执行测试先行，在**主观视觉表现**上划清边界改走客观预算与 Lookdev Gym 验收。
 
-## What a good test is
+探索工程时，先读 `GLOSSARY.md`、`docs/adr/` 与 `docs/agents/ta-stack.md`，确保测试命名与接口词汇贴合项目术语。
 
-Tests verify behavior through public interfaces, not implementation details. Code can change entirely; tests shouldn't. A good test reads like a specification: "user can checkout with valid cart" tells you exactly what capability exists, and it survives refactors because it doesn't care about internal structure.
+## 第一原则：分清什么该写 TDD，什么不该写
 
-See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking guidelines.
+| 工作类型 | 验证策略 |
+| --- | --- |
+| **DCC 导出/导入数据转换、命名与路径解析、资产校验规则 (`asset-validation`)、Atlas/UV/LOD 计算、PCG/程序化纯几何算法、插件数据状态机** | **严格执行 TDD（红 -> 绿垂直切片）**：输入与期望输出 100% 确定，是自动化测试回报率最高的黄金地带。 |
+| **Shader 编译连通性、静态变体合法性、极端输入数值安全（零向量/大坐标不吐 NaN）、材质实例参数范围契约** | **契约/冒烟级自动化测试**：通过无头编译命令或数值探针断言硬性技术不变量。 |
+| **材质好不好看、高光通不通透、粒子节奏爽不爽等纯主观视觉微调** | **禁止硬写自欺欺人的单元测试！** 不要写 `assert material.roughness == 0.42` 这种复读机废测试。视觉效果走 `prototype`（Lookdev Gym 标准光照对比）+ `shader-lookdev` 客观性能预算验收。 |
 
-## Seams: where tests go
+## 什么是好测试
 
-A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.
+好测试只通过**公共接口（Interface）**验证可观测的外部行为，绝不刺探模块内部私有变量或实现细节。即使底层算法从暴力遍历重构成空间哈希树，只要外部行为没变，测试就一行都不用改。
 
-**Test only at pre-agreed seams.** Before writing any test, write down the seams under test and confirm them with the user. No test is written at an unconfirmed seam. You can't test everything, so agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
+具体正反代码示例见 [tests.md](tests.md)，外部边界替身规范见 [mocking.md](mocking.md)。
 
-Ask: "What's the public interface, and which seams should we test?" Give each proposed seam a one-line note on what it catches and what it misses.
+## 接缝（Seams）：测试安放的位置
 
-When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), call the Skill tool with "codebase-design" for the vocabulary. It is the shared source of the module, interface, depth, seam, adapter, leverage and locality terms, and it is a reference to consult, not a session to run.
+**接缝（Seam）**是你观察行为而不必伸手进模块内部的公共边界（例如：把“资产规则检查器”设计为接收纯元数据字典并输出违规列表的纯函数接缝，而不是去测试按钮点击弹窗）。
 
-## Anti-patterns
+**只在事先与用户达成共识的接缝上写测试。** 动手写任何测试代码前，先列出你准备测试的公共接口接缝，每条附上一句话说明“它能拦住什么错误、不覆盖什么（如编辑器 GUI 布局）”，经用户确认后再动笔。
 
-- **Implementation-coupled**: mocks internal collaborators, tests private methods, or verifies through a side channel (querying the database instead of using the interface). The tell: the test breaks when you refactor but behavior hasn't changed.
-- **Tautological**: the assertion recomputes the expected value the way the code does (`expect(add(a, b)).toBe(a + b)`, a snapshot derived by hand the same way, a constant asserted equal to itself), so it passes by construction and can never disagree with the code. Expected values must come from an independent source of truth: a known-good literal, a worked example, the spec.
-- **Mock drift**: a boundary mock returns, raises or writes something the real dependency never would, so the test passes against behaviour that doesn't exist. Take the mock's behaviour from an independent source of truth too: a recorded response, the dependency's docs or types, a contract test.
-- **Horizontal slicing**: writing all tests first, then all implementation. Bulk tests verify _imagined_ behavior: you test the _shape_ of things rather than user-facing behavior, the tests go insensitive to real changes, and you commit to test structure before understanding the implementation. Work in **vertical slices** instead: one test → one implementation → repeat, each test a **tracer bullet** that responds to what the last cycle taught you.
+如果模块本身的边界太模糊（比如 300 行逻辑全揉在 `EditorUtilityWidget` 或 `@tool` 面板回调里导致根本没法无头测试），先调用 `codebase-design` 技能把无头核心模块剥离成**深模块**，再在它干净的接口上写测试。
 
-## Rules of the loop
+## 四大测试反模式（严禁触犯）
 
-- **Red before green.** Write the failing test first, then only enough code to pass it. Don't anticipate future tests or add speculative features.
-- **One slice at a time.** One seam, one test, one minimal implementation per cycle.
-- **Refactoring is not part of the loop.** It belongs to the review stage (see the `code-review` skill), not the red → green implementation cycle.
+- **耦合内部实现（Implementation-coupled）**：Mock 自己写的内部辅助函数、测试私有方法、断言某个内部函数被调用了几次。一旦重构内部结构测试就全碎，毫无保护价值。
+- **同义反复假测试（Tautological）**：测试里的期望值是用和被测代码一模一样的公式现场算出来的（例如被测函数算 `uv * tiling + offset`，测试里写 `expected = uv * tiling + offset`），永远不可能报错。期望值必须来自独立的已知真值（手算样本、美术规范表中的明确字面量）。
+- **替身漂移（Mock drift）**：给引擎 API 或 DCC 环境捏造了一个现实中根本不会返回那种数据结构的假 Mock（例如假定 UE `get_Selected_assets()` 返回字符串列表，而真实引擎返回 `AssetData` 对象），导致测试全绿、一进引擎就崩。边界替身的数据形态必须严格取自引擎官方文档或真实抓取的样本快照。
+- **水平切层（Horizontal slicing）**：一口气先写完 20 个空测试，再一口气写全部实现。批量预写测试只会去测“想象中的代码形状”。必须坚持**垂直切片（Vertical slices）**：一个失败测试 -> 刚好让它变绿的最小实现 -> 下一个切片，像曳光弹一样逐发推进。
+
+## 循环铁律
+
+- **先红后绿**：先写一个能精准反映缺失能力的失败测试并亲眼看它变红，再写刚好够让它变绿的代码，不提前写下一轮才用到的推测性功能。
+- **每次只切一片**：一个接缝、一个行为断言、一次最小实现。
+- **重构留给审查阶段**：红绿循环中专注把行为做对；结构打磨与坏味道清理交给实现完成后的 `code-review` 阶段统一审视。

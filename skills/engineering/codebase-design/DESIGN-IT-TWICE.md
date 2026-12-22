@@ -1,44 +1,30 @@
-# Design It Twice
+# 二次设计并行推演 (Design It Twice)
 
-When the user wants to explore alternative interfaces for a chosen deepening candidate, use this parallel sub-agent pattern. Based on "Design It Twice" (Ousterhout): your first idea is unlikely to be the best.
+当一个核心模块接口（例如：全项目通用的地形/建筑母材质参数规范、跨 Blender-引擎的资产清单协议、或程序化植被生成插件入口）影响深远，拿第一个想到的方案直接开干往往不是最优解。基于 Ousterhout 的“Design It Twice”原则，启动并行子智能体探索截然不同的接口形态。
 
-Uses the vocabulary in [SKILL.md](SKILL.md): **module**, **interface**, **seam**, **adapter**, **leverage**.
+## 执行流程
 
-## Process
+### 1. 向用户框定问题空间
 
-### 1. Frame the problem space
+在派发子智能体前，先用简明文字向用户展示该模块面临的真实约束：
+- 调用方是谁（环境美术师？关卡策划？自动化批处理脚本？）
+- 硬性技术与预算约束（目标帧预算、变体上限、引擎序列化限制、依赖类别）
+- 一段极简示意草图（仅用于锚定约束，不是最终提案）
 
-Before spawning sub-agents, write a user-facing explanation of the problem space for the chosen candidate:
+展示后立即并发启动第 2 步，让用户在阅读思考的同时子智能体已在后台推演。
 
-- The constraints any new interface would need to satisfy
-- The dependencies it would rely on, and which category they fall into (see [DEEPENING.md](DEEPENING.md))
-- A rough illustrative code sketch to ground the constraints, not a proposal, just a way to make the constraints concrete
+### 2. 并发派发 3 个独立子智能体（全新上下文窗口）
 
-Show this to the user, then immediately proceed to Step 2. The user reads and thinks while the sub-agents work in parallel.
+向每个子智能体传入相同的工程事实摘要、`GLOSSARY.md` 术语表与 `codebase-design` 词汇，但赋予**截然不同的设计极值约束**：
 
-### 2. Spawn sub-agents
+- **子智能体 1（极致极简接口 / 最高杠杆）**：“将暴露给美术师或调用方的入口/参数压缩到极致（1~3 个核心入口或极简预设参数组），把能自动推导的逻辑全部藏进内部。”
+- **子智能体 2（最大组合弹性 / 模块化插拔）**：“面向多样化边缘特例与未来扩展设计，支持按需分层组合而不引发全局变体爆炸。”
+- **子智能体 3（贴合最高频日常工作流 / 零配置直觉）**：“围绕美术师或开发者 80% 最常做的默认操作做极致顺手优化，让常规资产零额外点击即可跑通。”
 
-Spawn 3+ sub-agents in parallel, each with a fresh context window. Each must produce a **radically different** interface for the deepened module.
+每个子智能体按统一五段式输出：(1) 接口完整契约（参数/签名、空间与数值不变量、错误模式）；(2) 调用方/美术师真实使用示例；(3) 接缝背后隐藏了哪些复杂度；(4) 宿主依赖与 Adapter 策略；(5) 优劣权衡（何处杠杆最高、何处受限）。
 
-Prompt each sub-agent with a separate technical brief (file paths, coupling details, dependency category from [DEEPENING.md](DEEPENING.md), what sits behind the seam). The brief is independent of the user-facing problem-space explanation in Step 1. Give each agent a different design constraint:
+### 3. 对比呈现并给出明确主见
 
-- Agent 1: "Minimize the interface: aim for 1–3 entry points max. Maximise leverage per entry point."
-- Agent 2: "Maximise flexibility: support many use cases and extension."
-- Agent 3: "Optimise for the most common caller: make the default case trivial."
-- Agent 4 (if applicable): "Design around ports & adapters for cross-seam dependencies."
+依次呈现三种方案，随后从 **深度（Depth / 杠杆率）**、**局部性（Locality / 改动收敛度）** 与 **接缝位置（Seam Placement / 美术手感与可测性）** 三个维度做对比。
 
-Include both [SKILL.md](SKILL.md) vocabulary and GLOSSARY.md vocabulary in the brief so each sub-agent names things consistently with the architecture language and the project's domain language.
-
-Each sub-agent outputs:
-
-1. Interface (types, methods, params, plus invariants, ordering, error modes)
-2. Usage example showing how callers use it
-3. What the implementation hides behind the seam
-4. Dependency strategy and adapters (see [DEEPENING.md](DEEPENING.md))
-5. Trade-offs: where leverage is high, where it's thin
-
-### 3. Present and compare
-
-Present designs sequentially so the user can absorb each one, then compare them in prose. Contrast by **depth** (leverage at the interface), **locality** (where change concentrates), and **seam placement**.
-
-After comparing, give your own recommendation: which design you think is strongest and why. If elements from different designs would combine well, propose a hybrid. Be opinionated: the user wants a strong read, not a menu.
+最后**必须给出你自己的明确推荐**（选哪一个，或者如何把方案 1 的窄主干与方案 3 的默认直觉融合成混合方案），绝不只丢一堆菜单把纠结推回给用户。

@@ -1,5 +1,5 @@
 interface:
-  display_name: "Triage"
-  short_description: "Move issues through triage roles"
+  display_name: "TA Issue Triage"
+  short_description: "处理美术报障、渲染问题与管线需求的分诊状态机与 Agent Brief 生成器"
 policy:
   allow_implicit_invocation: false

@@ -1,3 +1,3 @@
 interface:
-  display_name: "Codebase Design"
-  short_description: "Vocabulary for deep-module design"
+  display_name: "Codebase & Shader Design"
+  short_description: "面向母材质、Shader库与管线工具的深模块架构设计词汇与原则"

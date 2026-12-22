@@ -1,138 +1,103 @@
 ---
 name: diagnosing-bugs
-description: Diagnosis loop for hard bugs and performance regressions. Use when the user says "diagnose"/"debug this", or reports something broken/throwing/failing/slow.
+description: "棘手渲染异常、着色器伪影（闪烁/黑块/精度抖动）、GPU/CPU 性能掉帧、资产导入/打包 Cook 失败及工具报错的六阶段诊断闭环。当用户说“排查/调试一下”、报告画面异常、掉帧卡顿、打包报错或管线崩溃时自动启用。"
 ---
 
-# Diagnosing Bugs
+# Diagnosing Bugs (技术美术与引擎故障诊断铁律)
 
-A discipline for hard bugs. Skip phases only when explicitly justified.
+专治一眼看不出原因的硬骨头：偶发画面闪烁、特定显卡/移动端材质变黑、大世界远景抖动、Cook 打包莫名崩溃、帧耗时突然飙高。除非有充分理由并显式说明，否则**严禁跳阶段**。
 
-When exploring the codebase, read `GLOSSARY.md` (if it exists) to get a clear mental model of the relevant modules, and check ADRs in the area you're touching.
+开始前先读取项目的 `GLOSSARY.md`、`docs/adr/` 与 `docs/agents/ta-stack.md`（确认当前引擎、命令行无头入口以及二进制资产安全红线）。
 
-## Redact
+## 敏感信息脱敏
 
-This skill has you show commands, outputs and captured artifacts. **Redact every secret first**: write `<REDACTED>` in its place. Build loops against env vars, so the credential stays in the environment rather than in what you show. Captured artifacts carry auth headers: quote only the lines that carry the signal.
+在展示命令行、日志与构建配置前，**先脱敏一切密钥与私有凭证**（如 Perforce 密码、构建机 Token、服务器地址），替换为 `<REDACTED>`。
 
-If the redacted output is not enough to diagnose the bug, say so and ask the user.
+## 第一阶段：构建紧反馈闭环（Build a Tight Feedback Loop）
 
-## Phase 1: Build a feedback loop
+**这一步就是诊断的全部灵魂。** 只要手握一条**针对该 Bug 稳定变红、修好立刻变绿**的快速信号，二分查找、假设验证和插桩全都是顺水推舟；没有这条反馈环，盯着几千行 C++/GDScript 或几百个材质节点硬猜就是浪费生命。
 
-**This is the skill.** Everything else is mechanical. If you have a **tight** pass/fail signal for the bug (one that goes red on _this_ bug), you will find the cause; bisection, hypothesis-testing, and instrumentation all just consume it. If you don't have one, no amount of staring at code will save you.
+把绝大部分精力砸在这一步，**穷尽手段，绝不轻易放弃。**
 
-Spend disproportionate effort here. **Be aggressive. Be creative. Refuse to give up.**
+### 技术美术构建反馈闭环的优先级顺序
 
-### Ways to construct one, in roughly this order
+1. **无头命令行单点复现（最快，1~3 秒级）**：
+   - Godot：`godot --headless -s res://_debug/repro_bug.gd` 或导出/加载单个问题 `.tscn` / `.tres`。
+   - UE5：`UnrealEditor-Cmd.exe Project.uproject -run=pythonscript -script=repro.py -NullRHI` 或单包 Cook 测试 `-run=Cook -TargetPlatform=Windows -CookSinglePackage=/Game/Path/BrokenAsset`。
+   - Houdini / Blender 无头复现：`hython repro_sop.py` 或 `blender -b --factory-startup -P repro_bpy.py -- minimal.blend`（记得捕获异常返回非零退出码），秒级重现导出破面、轴向翻转或 `Context Poll` 崩溃。
+   - ComfyUI 工作流复现：固定单个 `seed` 通过 CLI 脚本向 `/prompt` 提交最小化 `.api.json`，读取 `/history/<prompt_id>` 中的节点报错堆栈或输出张量尺寸/通道异常。
+   - Git / Git LFS 异常复现：通过 `git check-attr -a <file>`、`git lfs ls-files`、`git lfs pointer --check --file=<file>` 秒级定位指针损坏、未走 LFS 或文件锁冲突。
+2. **固定机位 + 固定种子的最小测试关卡直启（针对渲染/视觉/VFX/动画异常）**：
+   - 创建隔离复现场景（`L_Repro` 或 `repro.tscn`），固定相机 Transform、锁定随机种子（Niagara Deterministic Seed / 固定粒子 Seed）、冻结游戏时间/太阳角度、指定渲染后端（如 `-dx12` / `-vulkan` / `--rendering-driver vulkan`），做到一条命令启动后第 1 帧就必现该视觉伪影！
+3. **假彩色调试输出 / 数值断言 Shader（针对 NaN、法线断裂、空间错位、精度溢出）**：
+   - 在可疑 Shader 输出端临时接一段数值探针：例如一旦检测到 `isnan(val) || isinf(val)` 就输出纯品红 `vec3(1.0, 0.0, 1.0)`；检测负值输出纯红；将法线/切线/UV 导数直接映射为无光照（Unlit）纯色输出，把隐蔽的光照黑块变成一眼可辨的确定性色块信号。
+4. **RenderDoc / 引擎 Profiler 定点基线抓取（针对渲染顺序、Pass 丢失与 GPU 掉帧）**：
+   - 使用 RenderDoc 抓取单帧检查特定 Draw Call 的输入 Uniform、贴图 Mip/sRGB 状态与 Mesh 顶点流，或使用 `stat unit` / `stat gpu` / `ProfileGPU` / Unreal Insights / Godot Visual Profiler 锁定稳定的毫秒耗时基线。
+5. **渲染特性 / CVar / Commit 差分二分法（Differential / Bisection Loop）**：
+   - 在两组配置间跑同一画面对比（如 `Forward+` vs `Mobile`、关闭 TSR/TAA vs 开启、关闭 WPO 顶点偏移 vs 开启、`git bisect run` 定位引入退化的精确提交）。
+6. **人机协同脚本（HITL，最后手段）**：
+   - 若确实必须由人工在编辑器 GUI 视口里点按观察，使用 `scripts/hitl-loop.template.sh` 生成结构化引导脚本驱动人工操作并回收观测结果，绝不口头散漫试错。
 
-1. **Failing test** at whatever seam reaches the bug: unit, integration, e2e.
-2. **Curl / HTTP script** against a running dev server.
-3. **CLI invocation** with a fixture input, diffing stdout against a known-good snapshot.
-4. **Headless browser script** (Playwright / Puppeteer) that drives the UI and asserts on DOM/console/network.
-5. **Replay a captured trace.** Save a real network request / payload / event log to disk; replay it through the code path in isolation.
-6. **Throwaway harness.** Spin up a minimal subset of the system (one service, mocked deps) that exercises the bug code path with a single function call.
-7. **Property / fuzz loop.** If the bug is "sometimes wrong output", run 1000 random inputs and look for the failure mode.
-8. **Bisection harness.** If the bug appeared between two known states (commit, dataset, version), automate "boot at state X, check, repeat" so you can `git bisect run` it.
-9. **Differential loop.** Run the same input through old-version vs new-version (or two configs) and diff outputs.
-10. **HITL bash script.** Last resort. If a human must click, drive _them_ with `scripts/hitl-loop.template.sh` so the loop is still structured. Captured output feeds back to you.
+### 收紧反馈环（Tighten the Loop）
 
-Build the right feedback loop, and the bug is 90% fixed.
+拿到初步复现后立刻问自己三句话：
+- **能不能更快？**（别每次重启加载整个 20GB 主城地图，剥离到 1 秒打开的空白关卡；别全量 Cook，只跑单包。）
+- **信号能不能更锐利？**（别只看“好像没闪”，要断言精确的报错码、精确的像素 NaN 探针或精确的 Pass 耗时数值。）
+- **能不能更确定？**（锁死帧率、锁死 `TIME` 变量、锁死随机数种子、关掉自动曝光 Auto Exposure 干扰。）
 
-### Tighten the loop
+### 当你确实无法在当前环境建立闭环时
 
-Treat the loop as a product. Once you have _a_ loop, **tighten** it:
+立即停下并坦诚告知用户你尝试了什么，明确请求用户提供：(a) 报错完整日志或 Shader 编译展开后的 HLSL/GLSL 代码，(b) RenderDoc 关键 Draw Call 的 Pipeline State / Mesh Viewer 截图或带时间戳的视口录屏，或 (c) 允许在工程中插入一段临时假彩色探针/性能埋点。**没有红灯信号前，严禁进入猜测与改代码阶段！**
 
-- Can I make it faster? (Cache setup, skip unrelated init, narrow the test scope.)
-- Can I make the signal sharper? (Assert on the specific symptom, not "didn't crash".)
-- Can I make it more deterministic? (Pin time, seed RNG, isolate filesystem, freeze network.)
+### 第一阶段完成标准
 
-A 30-second flaky loop is barely better than no loop; a 2-second deterministic one is tight, a debugging superpower.
+你能明确指出**一条已经亲手跑过至少一次并亲眼看到变红的命令或确定性复现步骤**（展示脱敏后的命令与报错/观测输出），且满足：能精准命中用户描述的症状、结果稳定可重复、耗时极短。
 
-### Non-deterministic bugs
+## 第二阶段：复现与最小化裁剪（Reproduce + Minimise）
 
-The goal is not a clean repro but a **higher reproduction rate**. Loop the trigger 100×, parallelise, add stress, narrow timing windows, inject sleeps. A 50%-flake bug is debuggable; 1% is not, so keep raising the rate until it's debuggable.
+确认复现的确实是**用户报告的那个 Bug**，随后每次只砍掉一个变量，把复现场景缩到最小：
 
-### When you genuinely cannot build a loop
+- 材质/Shader Bug：利用二分注释或直接输出中间节点，剥离无关贴图采样、多层混合、法线扰动与顶点偏移，直到只剩**三五行核心算式或单个纹理采样**依然能稳定复现伪影。
+- 关卡/掉帧 Bug：逐批隐藏灯光、后处理、半透明粒子、骨骼网格或脚本，直到定位到**拔掉它就瞬间恢复正常、留着它就必红**的最小承重集合（Load-bearing Elements）。
 
-Stop and say so explicitly. List what you tried. Ask the user for: (a) access to whatever environment reproduces it, (b) a redacted captured artifact (HAR file, log dump, core dump, screen recording with timestamps), or (c) permission to add temporary production instrumentation. Do **not** proceed to hypothesise without a loop.
+这组最小化场景既是第三阶段缩小假设空间的利器，也是第五阶段现成的防回归测试资产。未完成最小化前不得进入下一阶段。
 
-### Completion criterion: a tight loop that goes red
+## 第三阶段：提出可证伪的多元假设（Hypothesise）
 
-Phase 1 is done when the loop is **tight** and **red-capable**: you can name **one command** (a script path, a test invocation, a curl) that you have **already run at least once** (show the invocation and its output, redacted), and that is:
+在动手验证任何想法前，一口气列出 **3 到 5 个按概率排序的竞争假设**（只提一个假设极易陷入先入为主的确认偏误）。
 
-- [ ] **Red-capable**: it drives the actual bug code path and asserts the **user's exact symptom**, so it can go red on this bug and green once fixed. Not "runs without erroring"; it must be able to _catch this specific bug_.
-- [ ] **Deterministic**: same verdict every run (flaky bugs: a pinned, high reproduction rate, per above).
-- [ ] **Fast**: seconds, not minutes.
-- [ ] **Agent-runnable**: you can run it unattended; a human in the loop only via `scripts/hitl-loop.template.sh`.
+每个假设必须写成**可证伪的预测句式**：
 
-If you catch yourself reading code to build a theory before this command exists, **stop: jumping straight to a hypothesis is the exact failure this skill prevents.** No red-capable command, no Phase 2.
+> 格式：“如果 `<根因 X>` 成立，那么 `<做观测/改动 Y>` 时伪影会立刻消失（或做 `<Z>` 时会加剧）。”
 
-## Phase 2: Reproduce + minimise
+例如：
+1. *“如果是世界坐标远离原点导致 `half` 半精度溢出，那么把测试网格移回 `(0,0,0)` 伪影会立刻消失，移到 `(500000, 0, 0)` 会更加剧烈。”*
+2. *“如果是 ORM 贴图误开了 sRGB 导致粗糙度非线性压低，那么在 Shader 里临时硬编码 `ROUGHNESS = 0.5` 高光过曝就会恢复正常。”*
+3. *“如果是 WPO 顶点动画未同步修改 Bounds 导致视锥剔除闪烁，那么放大 Mesh Bounds Scale 到 5 倍闪烁就会彻底消失。”*
 
-Run the loop. Watch it go red as the bug appears.
+将排序列表展示给用户（用户往往一眼就能补充“刚才美术确实改过导入预设，先查 #2”）；若用户不在电脑前则按你的排序继续推进。
 
-Confirm:
+## 第四阶段：单变量插桩与测量（Instrument）
 
-- [ ] The loop produces the failure mode the **user** described, not a different failure that happens to be nearby. Wrong bug = wrong fix.
-- [ ] The failure is reproducible across multiple runs (or, for non-deterministic bugs, reproducible at a high enough rate to debug against).
-- [ ] You have captured the exact symptom (error message, wrong output, slow timing) so later phases can verify the fix actually addresses it.
+每次只改动或探测**一个变量**来验证第三阶段的预测：
 
-### Minimise
+- **常规逻辑/脚本故障**：优先使用断点/命令行单步检查，其次在分界点插入精准日志。**所有临时调试日志、临时 CVar 覆盖或调试 Shader 注释必须带上唯一前缀标签，例如 `[DEBUG-7c3a]`**，以便收尾时一条 `grep` 就能彻底删干净，绝不把调试节点遗留在生产材质里。
+- **性能掉帧分支（Perf Branch）**：严禁靠打日志猜性能！必须先分清瓶颈在哪一端（CPU Game Thread / Render Thread Draw Call 提交 / GPU Vertex / GPU Pixel Bandwidth / Overdraw / PSO 编译卡顿），记录优化前的毫秒数或指令采样基线，再做针对性实验。**先测量，后动手。**
 
-Once it's red, shrink the repro to the **smallest scenario that still goes red**. Cut inputs, callers, config, data, and steps **one at a time**, re-running the loop after each cut, and keep only what's load-bearing for the failure.
+## 第五阶段：修复与防回归锁定（Fix + Regression Guard）
 
-Why bother: a minimal repro shrinks the hypothesis space in Phase 3 (fewer moving parts left to suspect) and becomes the clean regression test in Phase 5.
+在落盘修复代码前，先看是否存在**合理的自动化防回归接缝**：
 
-Done when **every remaining element is load-bearing**: removing any one of them makes the loop go green.
+- 若属于资产配置、导入管线、工具脚本或 Shader 语法/静态契约问题（例如法线/ORM 误开 sRGB、非法骨骼权重、空材质槽）：先通过 `asset-validation` 或 `tdd` 在对应接缝补上一条**先变红**的校验规则或最小单元测试，再应用修复看着它变绿。
+- 若属于纯 GPU 渲染视觉边界（如大世界坐标精度、法线混合数学公式）：在修复后必须在第一阶段的最小化测试场和原始完整游戏场景中双重验证，并在关键公式旁留下简短注释写明为何不能退回旧写法（防止半年后有人“顺手化简”把 Bug 改回来）。
+- 若架构耦合太死导致根本无处安放自动化校验，将此架构缺陷作为明确结论记录下来，提示后续运行 `/improve-codebase-architecture`。
 
-Do not proceed until you have reproduced **and** minimised.
+## 第六阶段：现场清理核对单（Cleanup）
 
-## Phase 3: Hypothesise
+宣布修复完成前逐项打勾：
 
-Generate **3–5 ranked hypotheses** before testing any of them. Single-hypothesis generation anchors on the first plausible idea.
-
-Each hypothesis must be **falsifiable**: state the prediction it makes.
-
-> Format: "If <X> is the cause, then <changing Y> will make the bug disappear / <changing Z> will make it worse."
-
-If you cannot state the prediction, the hypothesis is a vibe: discard or sharpen it.
-
-**Show the ranked list to the user before testing.** They often have domain knowledge that re-ranks instantly ("we just deployed a change to #3"), or know hypotheses they've already ruled out. Cheap checkpoint, big time saver. Don't block on it; proceed with your ranking if the user is AFK.
-
-## Phase 4: Instrument
-
-Each probe must map to a specific prediction from Phase 3. **Change one variable at a time.**
-
-Tool preference:
-
-1. **Debugger / REPL inspection** if the env supports it. One breakpoint beats ten logs.
-2. **Targeted logs** at the boundaries that distinguish hypotheses.
-3. Never "log everything and grep".
-
-**Tag every debug log** with a unique prefix, e.g. `[DEBUG-a4f2]`. Cleanup at the end becomes a single grep. Untagged logs survive; tagged logs die.
-
-**Perf branch.** For performance regressions, logs are usually wrong. Instead: establish a baseline measurement (timing harness, `performance.now()`, profiler, query plan), then bisect. Measure first, fix second.
-
-## Phase 5: Fix + regression test
-
-Write the regression test **before the fix**, but only if there is a **correct seam** for it.
-
-A correct seam is one where the test exercises the **real bug pattern** as it occurs at the call site. If the only available seam is too shallow (single-caller test when the bug needs multiple callers, unit test that can't replicate the chain that triggered the bug), a regression test there gives false confidence.
-
-**If no correct seam exists, that itself is the finding.** Note it. The codebase architecture is preventing the bug from being locked down. Flag this for the next phase.
-
-If a correct seam exists:
-
-1. Turn the minimised repro into a failing test at that seam.
-2. Watch it fail. If you forced the red by mutating code or a fixture, `diff` against a pristine copy to prove the mutation landed before you trust it.
-3. Apply the fix.
-4. Watch it pass.
-5. Re-run the Phase 1 feedback loop against the original (un-minimised) scenario.
-
-## Phase 6: Cleanup
-
-Required before declaring done:
-
-- [ ] Original repro no longer reproduces (re-run the Phase 1 loop)
-- [ ] Regression test passes (or absence of seam is documented)
-- [ ] All `[DEBUG-...]` instrumentation removed (`grep` the prefix)
-- [ ] Throwaway prototypes deleted (or moved to a clearly-marked debug location)
-- [ ] The hypothesis that turned out correct is stated in the commit / PR message, so the next debugger learns
+- [ ] 原始完整场景（非裁剪版）重新跑第一阶段闭环，确认症状彻底消失且性能达标
+- [ ] 新增的资产校验规则或回归测试全绿通过（或已记录无接缝原因）
+- [ ] 全仓搜索 `[DEBUG-...]` 标签，确认所有临时日志、假彩色输出节点、临时 CVar 均已 100% 移除
+- [ ] 临时复现测试关卡/废稿已删除或移入明确的 `_debug/` 忽略目录，未污染正式打包路径
+- [ ] 在提交说明或 PR 描述中写明最终被证实的根因假设，为团队积累图形与引擎排障经验

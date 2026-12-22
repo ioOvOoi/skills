@@ -1,89 +1,62 @@
 ---
 name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: "对自指定基准点（Commit、分支、Tag 或 merge-base）以来的全部改动执行双轴并行审查：Standards 轴（遵守项目规范 + 技术美术 Shader/引擎坏味道基线）与 Spec 轴（完整还原需求规格与 GPU/资产性能预算）。当用户要求审查分支、PR、未提交改动或说“review since X”时启用。"
 ---
 
-Two-axis review of the changes since a fixed point the user supplies:
+# Two-Axis TA Code & Shader Review (技术美术双轴并行审查)
 
-- **Standards**: does the code conform to this repo's documented coding standards?
-- **Spec**: does the code faithfully implement the originating issue / spec?
+将自基准点以来的代码、Shader 与管线脚本改动拆成**两条互不干扰的独立维度**，派发**两个并行子智能体**（均以全新上下文窗口启动）同时审查，最后汇总并列输出：
 
-Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
+- **Standards（规范与 TA 坏味道轴）**：改动是否符合仓库记录的编码/材质规范、资产红线以及技术美术通用坏味道基线？
+- **Spec（规格与性能预算轴）**：改动是否完整、准确地实现了原始任务单/规格书的要求与性能预算，有无漏项或擅自镀金？
 
-The issue tracker should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
+若仓库尚未配置任务追踪器，提示用户先运行 `/setup-ta-skills`。
 
-## Process
+## 执行流程
 
-### 1. Pin the fixed point
+### 1. 锁定基准点与变更集
 
-Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
+以用户指定的引用为基准点（如 `main`、`dev`、`HEAD~3`、特定 SHA）；未指定时先询问用户。
+运行 `git rev-parse <fixed-point>` 验证有效后，通过 `git diff --merge-base <fixed-point>`、未跟踪新增文件 `git ls-files --others --exclude-standard` 以及提交列表 `git log <fixed-point>..HEAD --oneline` 锁定审查范围（还要检查是否误混入了本不该变动的二进制大文件或临时缓存目录如 `.godot/`、`Intermediate/`、`Saved/`）。
 
-The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
+### 2. 定位原始规格书 (Spec Source)
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
+按优先级查找：(1) 提交信息关联的任务单号；(2) 用户传入的规格书路径；(3) `.scratch/`、`docs/` 或 `specs/` 下匹配当前分支/特性的 `spec.md` 或任务单；(4) 均未找到则询问用户（若确认本次无规格书，则跳过 Spec 子智能体并在报告中注明）。
 
-### 2. Identify the spec source
+### 3. 收集项目规范源 + 技术美术坏味道基线
 
-Look for the originating spec, in this order:
+检索仓库内的 `CODING_STANDARDS.md`、`CONTRIBUTING.md`、`docs/agents/ta-stack.md`、`GLOSSARY.md` 与相关 `docs/adr/`。
 
-1. Issue references in the commit messages (`#123`, `Closes #45`, GitLab `!67`, etc.), fetched via the workflow in the tracker doc.
-2. A path the user passed as an argument.
-3. A spec file under `docs/`, `specs/`, or `.scratch/` matching the branch name or feature.
-4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
+除仓库显式规范外（**仓库显式规范永远拥有最高优先级**），Standards 子智能体始终携带以下**技术美术与引擎坏味道基线**（基线项均作为“需人工裁量的高风险提示”，而非死板报错）：
 
-### 3. Identify the standards sources
+**A. Shader 与材质架构坏味道**
+- **Permutation Explosion（变体爆炸隐患）**：为省几条简单算术指令新增了 `StaticSwitch` 或宏组合，可能拖垮 PSO 编译与打包耗时。-> 改用连续标量参数或拆分为独立专用材质。
+- **Per-Pixel Waste（逐像素冗余计算）**：把与像素无关的常量矩阵变换、相机距离因子或低频相位塞在 `fragment()` / Pixel Shader 里每像素重算，或在动态分支内做无导数保护的贴图采样。-> 前移至顶点阶段插值，或改用 `textureLod` / `SampleGrad`。
+- **Numerical Fragility（数值与精度脆弱点）**：未保护的 `pow(负/零)`、`normalize(零向量)`、`acos(越界)`、除零风险、大世界坐标（LWC）直接转 `half`、或非色彩贴图未声明线性/非 sRGB 提示。-> 补齐数值下界截断与空间转换。
+- **Exposed Plumbing（底层管线外露）**：把无美术语义的魔法乘数、偏移量裸露为公共 `uniform` 参数，或缺少分组与 `hint_range` / `SliderMin-Max` 边界。-> 收敛为带合理默认值的美术语义参数。
 
-Search the repo for every file that documents how code should be written. When `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists, it must be on the list.
+**B. 引擎运行时与工具管线坏味道**
+- **Frame-Tick Polling（每帧轮询滥用）**：在 `Tick` / `_process` 中每帧遍历节点、字符串查找参数或每帧新建动态材质实例（MID），本可用事件信号、定时器或 Custom Primitive Data / `instance uniform` 解决。
+- **UI-Trapped Pipeline Logic（批处理绑死界面）**：把资产扫描、校验或导出逻辑直接写死在 `EditorUtilityWidget` / `EditorPlugin` 按钮回调里，无法命令行无头测试与批处理。-> 抽离无头纯数据内核。
+- **Hardcoded Asset Paths & UID Hazard（硬编码路径与二进制/UID 破坏风险）**：在代码里散落硬编码 `/Game/...` 或 `res://...` 魔法字符串（重命名即断链），手改破坏 Godot `.tscn`/`.tres` 的 `uid://` 与 `ext_resource` 索引，或企图直接文本篡改二进制文件。
+- **Unbounded Resource Growth（无界显存/Draw Call 增长）**：未池化的高频粒子/贴花生成、加载全工程资产进内存却不走 AssetRegistry 元数据过滤、未释放临时 RenderTarget。
 
-On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
+**C. DCC (Houdini / Blender)、ComfyUI 与 Git LFS 管线坏味道**
+- **`bpy.ops` Headless Fragility（Blender 上下文脆弱调用）**：在批处理或工具核心中滥用依赖活动视口上下文的 `bpy.ops.*`（在 `blender -b` 下极易因 `poll()` 失败崩溃），或 Blender Python 脚本异常退出未显式 `sys.exit(1)`。-> 改用 `bpy.data` / `bmesh` / `depsgraph`。
+- **Houdini Python Per-Point Loop（Houdini 逐点 Python 慢循环）**：用 Python `for pt in geo.points()` 遍历大规模几何体读写属性。-> 下沉为 VEX `Attribute Wrangle` 或原生 SOP。
+- **ComfyUI UI-JSON Misuse & Un-delit Albedo（ComfyUI 格式混用与脏 PBR 贴图）**：向 `/prompt` 传了画布 UI JSON、靠硬编码数字键名改节点而不认语义标题、未锁定 `seed`、未脱除烘焙光影就直接当 BaseColor，或未区分 UE5(Y-) 与 Godot(Y+) 法线绿通道方向。
+- **Git LFS Bypass & Model Weight Leak（LFS 漏配与大模型权重泄漏）**：新增二进制资产后缀未配 `.gitattributes` `filter=lfs`，在并行任务中无锁争抢 `lockable` 二进制文件，或误将 `.safetensors`/`.ckpt`/`*.blend1`/`Saved/`/`.godot/` 纳入版本控制。
 
-- **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
-- **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything tooling already enforces.
+**D. 可读性与流程图注释坏味道 (`visual-code-comments`)**
+- **Opaque Wall of Math / Pipeline（天书式无图长代码）**：超过 3 个阶段的复杂 Shader、VEX 或跨软件批处理函数既无顶部信号/空间流程图，也无阶段路标，人类难以一眼看清坐标空间与通道流向。
+- **Stale Flow Comment（过期流程图撒谎）**：修改了函数分支、通道分配或坐标空间，却忘了同步更新顶部的内嵌流程图注释（**高危违规**，必抓！）。
+- **Parrot Comments & Misaligned Boxes（复读机废话注释与封闭歪框）**：满篇 `x += 1 // x加1` 或使用了中英文混排必歪的四面封闭字符方框。
 
-Each smell reads *what it is* → *how to fix*; match it against the diff:
+**E. 通用代码结构坏味道**
+- **Mysterious Name（命名偏离 `GLOSSARY.md` 或含义不明）**、**Duplicated Logic（Shader Include 或管线脚本重复抄写同一公式）**、**Shotgun Surgery（改一个通道约定要散改十几个文件）**、**Data Clumps（同一组上下文参数到处结伴传参）**、**Speculative Generality（为规格书没提的假想需求提前过度抽象）**。
 
-- **Mysterious Name**: a function, variable, or type whose name doesn't reveal what it does or holds. → rename it; if no honest name comes, the design's murky.
-- **Duplicated Code**: the same logic shape appears in more than one hunk or file in the change. → extract the shared shape, call it from both.
-- **Feature Envy**: a method that reaches into another object's data more than its own. → move the method onto the data it envies.
-- **Data Clumps**: the same few fields or params keep travelling together (a type wanting to be born). → bundle them into one type, pass that.
-- **Primitive Obsession**: a primitive or string standing in for a domain concept that deserves its own type. → give the concept its own small type.
-- **Repeated Switches**: the same `switch`/`if`-cascade on the same type recurs across the change. → replace with polymorphism, or one map both sites share.
-- **Shotgun Surgery**: one logical change forces scattered edits across many files in the diff. → gather what changes together into one module.
-- **Divergent Change**: one file or module is edited for several unrelated reasons. → split so each module changes for one reason.
-- **Speculative Generality**: abstraction, parameters, or hooks added for needs the spec doesn't have. → delete it; inline back until a real need shows.
-- **Message Chains**: long `a.b().c().d()` navigation the caller shouldn't depend on. → hide the walk behind one method on the first object.
-- **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
-- **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
+### 4. 并发派发双子智能体并原样汇总
 
-### 4. Spawn both sub-agents in parallel
+同时启动 **Standards 子智能体**（传入 diff、项目规范文件清单及完整 TA 坏味道基线全文，要求区分“违反项目硬规范”与“基线坏味道提示”，定位到具体文件与代码段）与 **Spec 子智能体**（传入 diff 与规格书全文，逐条核查：(a) 漏做或只做了一半的需求与性能预算；(b) 规格书没要的越界镀金；(c) 表面写了但计算公式/坐标空间/边界条件明显写反的错误实现）。
 
-Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
-
-**Standards sub-agent prompt** should include:
-
-- Both diff commands and the commit list.
-- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
-- The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces."
-
-**Spec sub-agent prompt** should include:
-
-- Both diff commands and the commit list.
-- The path or fetched contents of the spec.
-- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding."
-
-If the spec is missing, skip the Spec sub-agent and note this in the final report.
-
-### 5. Aggregate
-
-Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
-
-End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
-
-## Why two axes
-
-A change can pass one axis and fail the other:
-
-- Code that follows every standard but implements the wrong thing → **Standards pass, Spec fail.**
-- Code that does exactly what the issue asked but breaks the project's conventions → **Spec pass, Standards fail.**
-
-Reporting them separately stops one axis from masking the other.
+最后在 `## Standards` 与 `## Spec` 两个一级标题下**分开独立呈现**两份报告（绝不把两边混合重排，因为“代码很规范但做错了效果”和“效果对了但把母材质变体搞炸了”是两类性质完全不同的风险），末尾用一行总结两轴各自发现的问题数与各自最严重的一项。

@@ -1,5 +1,5 @@
 interface:
   display_name: "Implement"
-  short_description: "Build work from a spec or tickets"
+  short_description: "按规格书或任务单执行技术美术开发、引擎校验与双轴代码审查"
 policy:
   allow_implicit_invocation: false

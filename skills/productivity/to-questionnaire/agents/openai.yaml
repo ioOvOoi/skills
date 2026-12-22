@@ -1,5 +1,5 @@
 interface:
   display_name: "To Questionnaire"
-  short_description: "Front-load questions into a doc for someone to answer"
+  short_description: "将卡在其他工种脑子里的决策转化为精炼的异步 Markdown 问卷"
 policy:
   allow_implicit_invocation: false

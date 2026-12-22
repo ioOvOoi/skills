@@ -1,5 +1,5 @@
 interface:
-  display_name: "Improve Codebase Architecture"
-  short_description: "Find and grill architecture improvements"
+  display_name: "Improve Architecture"
+  short_description: "扫描 Shader 库、母材质体系与 TA 工具链中的浅模块并输出可视化 HTML 诊断报告"
 policy:
   allow_implicit_invocation: false

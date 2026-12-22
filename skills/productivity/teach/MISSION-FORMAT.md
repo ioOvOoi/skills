@@ -1,31 +1,20 @@
-# MISSION.md Format
+# MISSION.md 格式规范
 
-`MISSION.md` lives at the workspace root. It captures the _reason_ the user is learning this topic. Every teaching decision (what to teach next, which resources to surface, which exercises to design) should trace back to this document.
-
-## Template
+`MISSION.md` 位于教学工作区根目录，是一切选材与练习设计的指南针，篇幅控制在一屏以内。
 
 ```md
-# Mission: {Topic}
+# Mission: {学习主题，如 Godot 4 自定义空间着色器与后处理实战}
 
-## Why
-{1-3 sentences. The concrete real-world goal the user is chasing. What changes in their life or work when they have this skill? Avoid abstract framings like "to understand X"; push for the underlying outcome.}
+## Why（真实生产动机）
+{1-3 句话写清学会后在哪个具体游戏项目或作品集中解决什么实际问题。}
 
-## Success looks like
-- {A specific, observable thing the user will be able to do}
-- {Another specific thing}
-- {…}
+## Success looks like（可观测的通关标志）
+- {能独立徒手实现的具体成果 1}
+- {能独立排查或优化的具体成果 2}
 
-## Constraints
-- {Time, budget, prior commitments, learning preferences, anything that bounds the approach}
+## Constraints（时间、目标硬件与背景约束）
+- {每周可投入时间、主力引擎版本、已具备的数学/编程基础}
 
-## Out of scope
-- {Adjacent topics the user explicitly does not want to chase right now, protecting the zone of proximal development}
+## Out of scope（当前明确暂不发散的支线）
+- {保护注意力边界，例如“暂不深入光线追踪硬件管线细节”}
 ```
-
-## Rules
-
-- **One mission per workspace.** If the user wants to learn two unrelated things, that is two workspaces.
-- **Concrete over abstract.** "Run a half marathon by October" beats "get fitter." "Ship a Rust CLI to my team" beats "learn Rust."
-- **Push back on vagueness.** If the user cannot articulate why, interview them before writing anything. A bad mission is worse than no mission.
-- **Revise when reality shifts.** Missions change. When the user's goal moves, update this file: don't leave a stale mission steering future sessions.
-- **Keep it short.** If `MISSION.md` runs past a screen, it has stopped being a compass and started being a plan.

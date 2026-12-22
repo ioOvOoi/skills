@@ -1,5 +1,5 @@
 interface:
   display_name: "Implement Spec"
-  short_description: "Implement the result of /to-spec and /to-tickets in code."
+  short_description: "在集成分支上按任务依赖图并发调度子智能体完成整份技术美术规格书"
 policy:
   allow_implicit_invocation: false

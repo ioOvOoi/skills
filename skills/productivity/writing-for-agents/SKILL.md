@@ -1,81 +1,44 @@
 ---
 name: writing-for-agents
-description: Writing documents for agents. Use when creating or editing skills, or modifying AGENTS.md or CLAUDE.md.
+description: "编写供 AI Agent 消费的文档规范。当创建或修改技能（SKILL.md）、编辑 AGENTS.md / CLAUDE.md 或调整工程引导指针时启用。"
 ---
 
-Reference for writing any document an agent consumes: a skill, an `AGENTS.md` / `CLAUDE.md`, a doc reached by a pointer. The packaging differs; the writing does not: the same levers make each one predictable, since the agent takes the same _process_ every run rather than producing the same output.
+# Writing For Agents (面向 Agent 的高杠杆文档写作法)
 
-When the document you're writing is a skill, read [`SKILL-MECHANICS.md`](SKILL-MECHANICS.md) for frontmatter, invocation choice, and router skills.
+无论是写 `SKILL.md`、`AGENTS.md` / `CLAUDE.md`，还是写 `docs/agents/ta-stack.md`，底层规律完全一致：目标不是每次生成一模一样的字面文本，而是让 Agent 每次运行都稳定遵循同一套**思考与验证过程**。
 
-## Context pointers
+当你要编写或修改的是一个技能（Skill）时，同步阅读 [`SKILL-MECHANICS.md`](SKILL-MECHANICS.md) 了解 frontmatter、调用权限与路由技能机制。
 
-A **context pointer** is a reference held in the agent's context that names some out-of-context material and encodes the condition for reaching it. A skill's description is one; a line in `AGENTS.md` naming a doc is the same object. The pointer's _wording_, not its target, decides when the agent reaches the material, and how reliably. A must-have target behind a weakly worded pointer is a variance bug: sharpen the wording first, and inline the material only if sharpening fails.
+## 1. 上下文指针（Context Pointers）
 
-A pointer does two jobs: state what the material is, and list the **branches** that should trigger reaching it (a branch is a distinct case the document handles, so different runs take different paths through it). Every word of an always-loaded pointer costs on every turn, so it earns even harder pruning than the body:
+**上下文指针**是常驻在 Agent 窗口里的一行简短引用，指明外部资料的位置以及**何时必须去读它**（技能的 `description` 和 `AGENTS.md` 里的导航行本质上都是上下文指针）。决定 Agent 会不会在关键时刻打开目标文档的，不是目标文档写得多好，而是**指针那句话的触发词够不够锋利**。
 
-- **Front-load the leading word**: the pointer is where it does its triggering work.
-- **One trigger per branch.** Synonyms that rename a single branch are one branch written twice; collapse them and keep only genuinely distinct branches.
-- **Cut identity the body already carries.**
+常驻指针在每一轮对话都在消耗注意力预算，必须极致精炼：
+- **把核心触发词前置**（如引擎名、`.gdshader`/`.ush`、掉帧、资产校验）；
+- **一个分支只留一个代表触发词**，合并换汤不换药的同义词；
+- **删掉正文里已有的自我介绍废话**。
 
-## The two loads
+## 2. 两种负载预算（Context Load vs Cognitive Load）
 
-Every document and pointer you add spends one of two budgets:
+- **上下文负载（Context load）**：常驻在 `AGENTS.md` 或自动触发技能 `description` 里的内容，每轮必付 Token 与注意力成本。
+- **认知负载（Cognitive load）**：需要人类自己记住并在恰当时机手动输入 `/命令` 的记忆成本。这不是坏事，它是人类掌控方向盘的体现：把需要人类拍板编排的大流程设为 `User-invoked`，把Agent随时该守的规矩设为 `Model-invoked`。
 
-- **Context load** is the cost of always-loaded material on the agent's window: an `AGENTS.md` line, a skill description, anything sitting in context every turn, spending tokens and attention whether or not it fires.
-- **Cognitive load** is the cost on the human: which documents exist and when to reach for each. The human is the index. Not a cost to minimise: it is the price of human agency; spend it where human judgement matters, remove it where it does not.
+## 3. 信息层级与渐进式披露（Progressive Disclosure）
 
-Material reached only through a pointer escapes context load at the price of the pointer's own line; material with no pointer at all rides entirely on cognitive load.
+文档内容分两类：**有序步骤（Steps）**与**按需参考（Reference）**。按紧急度排成三级阶梯：
+1. **文件内主步骤**：每次执行必走的主干动作；
+2. **文件内平铺参考**：每次执行都需对照的核心准则；
+3. **外置披露参考（Disclosed Reference）**：仅特定分支（例如选了 Lookdev 分支才读 `LOOKDEV.md`，选了管线逻辑才读 `PIPELINE-LOGIC.md`）才需要读的独立文件。
 
-## Information hierarchy
+用分支测试决定去留：**所有分支都要用的留主文件，只有某条分支才用的果断拆到旁边的子文件并用指针链过去**，防止主步骤被大段参考淹没导致 Agent 跳步。
 
-A document is built from two content types: **steps** (the ordered actions the agent performs) and **reference** (definitions, rules, facts consulted on demand). The two mix freely: all steps (a recipe), all reference (a review's rules, this skill), or both. The core decision is where each piece sits on the **information hierarchy**, a ladder ranked by how immediately the agent needs the material:
+## 4. 完成判据（Completion Criteria）与引导词（Leading Words）
 
-1. **In-file step** is the primary tier: what the agent does, in order.
-2. **In-file reference** is consulted on demand. Often a legitimately flat peer-set (every rule of a review on one rung), which is a fine arrangement, not a smell.
-3. **Disclosed reference** is pushed out into a separate file, reached by a context pointer, loaded only when the pointer fires. Spans a sibling file in the same folder through fully external reference that lives anywhere and any document can point at.
+- **每个关键步骤结尾都要有清晰可验的完成判据**（如“已亲手运行一条命令并亲眼看到针对该 Bug 变红”），抵御 Agent 急于交差跳步的本能。
+- **善用高先验引导词（Leading Words）**：用模型预训练中已有强烈直觉的凝练概念词锚定行为，例如 **深模块（Deep Module）**、**接缝（Seam）**、**曳光弹（Tracer Bullet）**、**紧闭环（Tight Loop）**、**单向门（One-way Door）**。一个精准词抵得上三段啰嗦解释。
+- **正向指令优于负面禁令**：除非是不可妥协的安全红线（如“严禁文本编辑二进制 `.uasset`”，且必须紧跟正面做法“改用 Python `unreal` API 驱动序列化”），否则直接告诉 Agent **该做什么**，避免满篇“不要想大象”反而激活错误模式。
 
-Push too little down and the top bloats; push too much and you hide material the agent actually needs. That tension is the whole decision.
+## 5. 持续修剪（Pruning）
 
-**Progressive disclosure** is the move down the ladder (out of the main file and behind a pointer) so the top stays legible. Not primarily a token optimisation: it is how the hierarchy is protected. Branching is the cleanest disclosure test: inline what every branch needs, and push behind a pointer what only some branches reach. When a document has steps, in-file reference that should be disclosed buries them and turns attending to them into a coin-flip: a variance lever, not just a legibility one.
-
-**Co-location** is the within-file companion: where the ladder decides _how far down_ a piece sits, co-location decides _what sits beside it_ once there. Keep a concept's definition, rules, and caveats under one heading rather than scattered, so reading one part brings its neighbours with it. The test: the document should read like documentation written for the agent. Grouped material reads that way; scattered material does not. (Distinct from duplication: that repeats one meaning in two places; scattering fragments one meaning across many.)
-
-**Sprawl** is the failure mode here: a document simply too long, even when every line is live and unique. Attention thins across the excess, and every extra line is one more to keep relevant. The cure is the ladder: disclose reference behind pointers, and split by branch or sequence so each path carries only what it needs.
-
-## Steps and completion criteria
-
-Every step ends on a **completion criterion**, the condition that tells the agent the work is done. Two properties make it a lever:
-
-- **Clarity**: can the agent tell done from not-done? A vague bound ("understanding reached") invites **premature completion**: ending the step before it is genuinely done, attention slipping to _being done_. The visible steps still ahead (the **post-completion steps**) supply the pull; the criterion's clarity is the resistance. Defend in order: **sharpen the bound first** (local and cheap); only if it is irreducibly fuzzy _and_ you observe the rush, hide the later steps by splitting the sequence. Hiding only works across a real context boundary (a hand-off or a subagent dispatch; an inline call leaves the later steps in context and clears nothing).
-- **Demand**: how much it requires. "Every modified model accounted for" forces thorough work where "produce a change list" does not. Demand drives **legwork** (the digging the agent does within the work, latent in the wording rather than written as its own step), and it is not step-bound: "every rule applied" binds a body of flat reference just as "every step done" binds a sequence, which is how an all-reference document still carries an exhaustiveness bar.
-
-The strongest criteria are both checkable and exhaustive.
-
-## When to split
-
-Splitting one document into two spends one of the two loads, so split only when the cut earns it:
-
-- **By sequence**: split a run of steps where the post-completion steps tempt the agent to rush the one in front of it. Keeping them out of view drives more legwork on the current task. Beware the reverse: merging sequences exposes each step's later steps to what follows, inviting premature completion.
-- **By invocation**, skill-specific: see [`SKILL-MECHANICS.md`](SKILL-MECHANICS.md).
-
-## Leading words
-
-A **leading word** is a compact concept already living in the model's pretraining that the agent thinks with while running the document (_lesson_, _fog of war_, _tracer bullets_). Repeated as a token, never as a sentence, it accumulates a distributed definition and anchors a whole region of behaviour in the fewest tokens, by recruiting priors the model already holds. Coining your own works if you define it clearly, but a made-up word recruits no priors: you pay in definition tokens what a pretrained word gives free; reach for an existing word first.
-
-It anchors twice. In the body, _execution_: the agent reaches for the same behaviour every time the word appears, and inside flat reference it focuses attention on a class of thing to look for. In a pointer, _invocation_: when the same word lives in your prompts, your docs, and your codebase, the agent links that shared language to the material and reaches it more reliably.
-
-Hunt for opportunities to refactor with leading words. A triad spelled out at three sites, a pointer spending a sentence to gesture at one idea. Each is a passage begging to collapse into a single token:
-
-- "fast, deterministic, low-overhead" → _tight_ (a _tight_ loop).
-- "a loop you believe in" → _red_, turning a fuzzy gate into a binary observable state (the loop goes _red_ on the bug, or it doesn't).
-
-You win twice: fewer tokens, and a sharper hook for the agent to hang its thinking on. Assume every document is carrying restatements that leading words retire. Go find them.
-
-**Negation** is the failure mode beside this lever: steering by prohibition drags the forbidden behaviour into context and makes it _more_ available, not less. _Don't think of an elephant_, and the elephant is all there is; the negation is a weak modifier the strongly-activated concept overruns, so the ban half-reads as an instruction to do the thing. Prompt the **positive**: state the target behaviour ("write one-line comments") so the banned one is never spoken. A prohibition earns its place only as a hard guardrail you cannot phrase positively; even then, pair it with the positive target so attention lands on what to do.
-
-## Pruning
-
-- Keep each meaning in a **single source of truth**: one authoritative place, so changing the behaviour is a one-place edit. **Duplication** (the same meaning in more than one place) costs maintenance and tokens, and inflates a meaning's prominence on the ladder past its real rank. (The accidental inverse of a leading word, which repeats a token on purpose, never the meaning.)
-- The **environment** is a source of truth too (`package.json` scripts, config files, the directory layout, `--help` output), and a document that restates it is a **cache**: a copy of a lookup, earning its load only when the lookup is expensive. Cache what the agent cannot find by looking: the unwritten convention, the reason behind a choice, the gotcha no config confesses. Leave the one-file, one-command lookups to the environment, where they cannot go stale.
-- Check every line for **relevance**: does it still bear on what the document does? A line loses relevance by never bearing on the task (mere exposition, or a branch that should be disclosed) or by going stale as the behaviour or world it describes changes. Shorter documents are easier to keep relevant. Without a pruning discipline the default fate is **sediment**: stale layers that settle because adding feels safe and removing feels risky, until you must core down through them to find what is still live.
-- Hunt **no-ops** sentence by sentence: an instruction the model already obeys by default pays load to say nothing. The test (does it change behaviour versus the default?) is model-relative, not reader-relative: two people disagreeing about a no-op disagree about the default, and settle it by running the document, not by debate. When a sentence fails, delete the whole sentence rather than trim words from it. The test also grades leading words: a word too weak to beat the default (_be thorough_ when the agent is already thorough-ish) is a no-op, and the fix is a stronger word (_relentless_), not a different technique.
+- **单一真值源（Single Source of Truth）**：同一个规则只放在一个权威文件里，其他地方用指针指向它。工程环境本身（`project.godot`、`*.uproject`、目录结构）就是天然真值源，能一条命令秒查的事实不要抄进文档里变过期缓存，只记录代码表面看不出来的潜规则与踩坑教训。
+- **逐句猎杀无效废话（No-ops）**：如果删掉某一句话，Agent 的默认行为不会有任何改变（比如“请写出高质量无 Bug 的代码”），直接整句删掉。

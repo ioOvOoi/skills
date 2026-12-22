@@ -1,5 +1,5 @@
 interface:
-  display_name: "Grill with Docs"
-  short_description: "Grill a design and write its docs"
+  display_name: "Grill With Docs"
+  short_description: "深度拷问技术美术方案并实时沉淀 GLOSSARY.md 与管线 ADR"
 policy:
   allow_implicit_invocation: false

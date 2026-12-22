@@ -1,61 +1,32 @@
-# GLOSSARY.md Format
+# GLOSSARY.md 术语表格式规范
 
-## Structure
-
-```md
-# {Context Name}
-
-{One or two sentence description of what this context is and why it exists.}
-
-## Language
-
-**Order**:
-{A one or two sentence description of the term}
-_Avoid_: Purchase, transaction
-
-**Invoice**:
-A request for payment for an **Order**, sent to its **Customer** after delivery.
-_Avoid_: Bill, payment request
-
-**Customer**:
-A person or organization that places an **Order**.
-_Avoid_: Client, buyer, account
-```
-
-## Rules
-
-- **Be opinionated.** When multiple words exist for the same concept, pick the best one and list the others under `_Avoid_`.
-- **Keep definitions tight.** One or two sentences max. Define what it IS, not what it does.
-- **Bold other glossary terms inside a definition.** When a definition mentions another term, write it as `**Order**`, and let the sentence around it say how the two relate.
-- **Only include terms specific to this project's context.** General programming concepts (timeouts, error types, utility patterns) don't belong even if the project uses them extensively. Before adding a term, ask: is this a concept unique to this context, or a general programming concept? Only the former belongs.
-- **Group terms under subheadings** when natural clusters emerge. If all terms belong to a single cohesive area, a flat list is fine.
-
-## Single vs multi-context repos
-
-**Single context (most repos):** One `GLOSSARY.md` at the repo root.
-
-**Multiple contexts:** A `GLOSSARY-MAP.md` at the repo root lists the contexts, where they live, and how they relate to each other:
+## 单上下文模板示例
 
 ```md
-# Glossary Map
+# 地表与植被渲染管线 (Terrain & Foliage Pipeline)
 
-## Contexts
+定义开放世界地形、地表材质混合与程序化植被散点管线中的核心概念，统一美术、地编与 TA 的沟通语言。
 
-- [Ordering](./src/ordering/GLOSSARY.md): receives and tracks customer orders
-- [Billing](./src/billing/GLOSSARY.md): generates invoices and processes payments
-- [Fulfillment](./src/fulfillment/GLOSSARY.md): manages warehouse picking and shipping
+## 核心术语
 
-## Relationships
+**Master Material（母材质）**:
+由 TA 维护的顶层着色器定义，封装光照近似与混合逻辑，仅向美术暴露经过范围约束的语义化参数。
+_Avoid_: 基础材质球, Uber材质, Shader源文件
 
-- **Ordering → Fulfillment**: Ordering emits `OrderPlaced` events; Fulfillment consumes them to start picking
-- **Fulfillment → Billing**: Fulfillment emits `ShipmentDispatched` events; Billing consumes them to generate invoices
-- **Ordering ↔ Billing**: Shared types for `CustomerId` and `Money`
+**Biome Scatter Rule（生态群落散点规则）**:
+声明某一生态区（如高寒苔原）内植被种类、坡度/海拔遮罩与互斥半径的纯数据配置资产。
+_Avoid_: 刷草预设, PCG蓝图
+
+**RVT Blend（运行时虚拟纹理混合）**:
+将地表微起伏颜色与法线实时投射至接触物体底部的着色阶段，消除岩石/树根与地面的硬接缝。
+_Avoid_: 地形贴花融合, 底部渐变
 ```
 
-The skill infers which structure applies:
+## 编写规则
 
-- If `GLOSSARY-MAP.md` exists, read it to find contexts
-- If only a root `GLOSSARY.md` exists, single context
-- If neither exists, create a root `GLOSSARY.md` lazily when the first term is resolved
+- **鲜明唯一**：同一个概念只选一个最准的标准词，把团队平时容易混叫的别称统统列进 `_Avoid_`。
+- **短促本质**：每条定义不超过 1~2 句话，定义“它是什么”，不写底层代码怎么实现。
+- **术语互链加粗**：定义中引用词典内其他术语时写成 `**Master Material**` 明确关系。
+- **只收项目专属概念**：不要把“FPS”、“UV”、“法线向量”这种全行业通用基础词塞进项目词典。
 
-When multiple contexts exist, infer which one the current topic relates to. If unclear, ask.
+多上下文工程在根目录放置 `GLOSSARY-MAP.md`，列出各子系统词典链接及跨子系统的数据交接关系（如 `Houdini Cliff Exporter -> UE Foliage Pipeline：通过 JSON 清单与带指定顶点色协议的 FBX 交付`）。

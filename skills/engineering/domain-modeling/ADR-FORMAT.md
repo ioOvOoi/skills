@@ -1,50 +1,28 @@
-# ADR Format
+# 技术美术架构决策记录规范 (ADR Format)
 
-ADRs live in `docs/adr/` and use sequential numbering: `0001-slug.md`, `0002-slug.md`, etc.
+ADR 存放在 `docs/adr/` 下，按四位数字递增命名：`0001-slug.md`、`0002-slug.md`。
 
-Create the `docs/adr/` directory lazily: only when the first ADR is needed.
-
-## Template
+## 极简模板
 
 ```md
-# {Short title of the decision}
+# {一句话点明决策标题，如：采用 Custom Primitive Data 而非动态材质实例驱动角色受击与染色}
 
-{1-3 sentences: what's the context, what did we decide, and why.}
+{1-3 句话讲清楚：当时面临什么渲染/管线约束，我们拍板选了什么方案，核心原因是什么。}
 ```
 
-That's it. An ADR can be a single paragraph. The value is in recording *that* a decision was made and *why*, not in filling out sections.
+一段话足矣！ADR 的价值在于留住**为什么这么选（Why）**，防止三个月后有人（或新启动的 AI 会话）看着奇怪的设计顺手把它“优化”回老坑里。仅在确有必要时才附加 `## Considered Options`（被否决方案及死穴）或 `## Consequences`（下游美术必须遵守的代价）。
 
-## Optional sections
+## 触发 ADR 的三条硬门槛（缺一不可）
 
-Only include these when they add genuine value. Most ADRs won't need them.
+1. **高逆转成本**：一旦铺开（比如 300 张贴图按此通道打包，或 100 个角色按此骨骼规范导出），反悔重做的代价极高；
+2. **脱离背景看似反直觉**：后来看代码或母材质的人会疑惑“为什么不用引擎自带的默认做法而要绕这一圈？”；
+3. **存在真实的方案博弈**：确实对比过多个可行路线并做出了有代价的取舍。
 
-- **Considered Options**: only when the rejected alternatives are worth remembering
-- **Consequences**: only when non-obvious downstream effects need to be called out
+### 典型的技术美术 ADR 题材
 
-## When a decision changes
+- **渲染路径与着色约定**：Forward+ vs Deferred vs Mobile 兼容取舍、自定义 Toon Shading 数据塞在哪个 GBuffer / CustomData 通道。
+- **贴图与顶点数据打包契约**：全项目统一 `ORM (R=AO, G=Roughness, B=Metallic)` 还是其他通道布局；静态网格 `Vertex Color RGBA` 四个通道分别代表风场权重、AO、湿度还是破损度（这个不写进 ADR 绝对会天下大乱！）。
+- **DCC 到引擎的尺度与坐标契约**：Blender/Houdini 导出单位比例、前方向轴约定、中间交换格式选 glTF 2.0、FBX 还是 USD。
+- **变体与合批策略**：禁用某类全局静态开关、规定逐实例动画走 VAT 还是 GPU Instancing。
 
-The code says _what_ the app does, and stays the source of truth for it. An ADR adds _why_. When the code moves on from an ADR, write a new ADR for the new decision, list the old approach in its Considered Options ("we did this, and dropped it, because..."), and delete the old ADR. Git keeps it. Also delete any ADR that fails the bar below.
-
-## Numbering
-
-Scan `docs/adr/` for the highest existing number and increment by one.
-
-## When to offer an ADR
-
-All three of these must be true:
-
-1. **Hard to reverse**: the cost of changing your mind later is meaningful
-2. **Surprising without context**: a future reader will look at the code and wonder "why on earth did they do it this way?"
-3. **The result of a real trade-off**: there were genuine alternatives and you picked one for specific reasons
-
-If a decision is easy to reverse, skip it: you'll just reverse it. If it's not surprising, nobody will wonder why. If there was no real alternative, there's nothing to record beyond "we did the obvious thing."
-
-### What qualifies
-
-- **Architectural shape.** "We're using a monorepo." "The write model is event-sourced, the read model is projected into Postgres."
-- **Integration patterns between contexts.** "Ordering and Billing communicate via domain events, not synchronous HTTP."
-- **Technology choices that carry lock-in.** Database, message bus, auth provider, deployment target. Not every library: just the ones that would take a quarter to swap out.
-- **Boundary and scope decisions.** "Customer data is owned by the Customer context; other contexts reference it by ID only." The explicit no-s are as valuable as the yes-s.
-- **Deliberate deviations from the obvious path.** "We're using manual SQL instead of an ORM because X." Anything where a reasonable reader would assume the opposite. These stop the next engineer from "fixing" something that was deliberate.
-- **Constraints not visible in the code.** "We can't use AWS because of compliance requirements." "Response times must be under 200ms because of the partner API contract."
-- **Rejected alternatives when the rejection is non-obvious.** If you considered GraphQL and picked REST for subtle reasons, record it; otherwise someone will suggest GraphQL again in six months.
+当未来推翻旧决策时，新建一条编号递增的 ADR 并在其中说明废弃旧方案的原因，同时直接删掉过期的旧 ADR 文件（Git 历史自会保留痕迹，确保 `docs/adr/` 里留着的永远是当前生效的真值）。

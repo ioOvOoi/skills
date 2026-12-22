@@ -1,0 +1,5 @@
+interface:
+  display_name: "Ask TA"
+  short_description: "技术美术工作流技能导航路由"
+policy:
+  allow_implicit_invocation: false

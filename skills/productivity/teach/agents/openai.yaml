@@ -1,5 +1,5 @@
 interface:
-  display_name: "Teach"
-  short_description: "Learn a concept in a guided workspace"
+  display_name: "TA Tutor"
+  short_description: "将当前目录作为多会话私教空间，系统学习图形学、引擎源码或 DCC 编程"
 policy:
   allow_implicit_invocation: false

@@ -1,74 +1,27 @@
 ---
 name: domain-modeling
-description: Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR.
+description: "构建并打磨游戏与技术美术项目的领域模型与共享黑话词典。当讨论项目专业术语歧义、创建或更新 GLOSSARY.md、或记录高逆转成本的渲染与管线架构决策（ADR）时启用。"
 ---
 
-# Domain Modeling
+# Domain Modeling (游戏与技术美术领域建模)
 
-Actively build and sharpen the project's domain model as you design. This is the *active* discipline: challenging terms, inventing edge-case scenarios, and writing the glossary and decisions down the moment they crystallise. (Merely *reading* `GLOSSARY.md` for vocabulary is not this skill: that's a one-line habit any skill can do. This skill is for when you're changing the model, not just consuming it.)
+游戏研发是跨工种协作的重灾区：原画、3D 角色、地编、特效、引擎程序和技术美术嘴里说的“材质”、“烘焙”、“代理”、“实例”、“LOD”，往往指代完全不同的东西。本技能负责在设计讨论中**主动消除术语歧义、用极端生产场景做概念压力测试，并在拍板瞬间把共识写进 `GLOSSARY.md` 与 `docs/adr/`**。
 
-## File structure
+（注：仅仅读取 `GLOSSARY.md` 来统一命名是每个技能的常规动作；只有在需要**新增、修正领域模型或记录决策**时才运行本技能。）
 
-Most repos have a single [bounded context](https://martinfowler.com/bliki/BoundedContext.html), in the DDD sense:
+## 目录结构（懒加载创建）
 
-```
-/
-├── GLOSSARY.md
-├── docs/
-│   └── adr/
-│       ├── 0001-event-sourced-orders.md
-│       └── 0002-postgres-for-write-model.md
-└── src/
-```
+绝大多数工程使用**单上下文**布局（根目录一个 `GLOSSARY.md` + `docs/adr/`）；若根目录存在 `GLOSSARY-MAP.md`，则按地图指向的子上下文（如 `Rendering`、`DCC-Pipeline`、`Tech-Animation`）分别维护各自的词典与局部 ADR。只有在真正敲定第一个术语或第一条 ADR 时才创建对应文件，绝不提前生成空壳。
 
-If a `GLOSSARY-MAP.md` exists at the root, the repo has multiple contexts. The map points to where each one lives:
+## 会话中的五大主动动作
 
-```
-/
-├── GLOSSARY-MAP.md
-├── docs/
-│   └── adr/                          ← system-wide decisions
-├── src/
-│   ├── ordering/
-│   │   ├── GLOSSARY.md
-│   │   └── docs/adr/                 ← context-specific decisions
-│   └── billing/
-│       ├── GLOSSARY.md
-│       └── docs/adr/
-```
-
-Create files lazily: only when you have something to write. If no `GLOSSARY.md` exists, create one when the first term is resolved. If no `docs/adr/` exists, create it when the first ADR is needed.
-
-## During the session
-
-### Challenge against the glossary
-
-When the user uses a term that conflicts with the existing language in `GLOSSARY.md`, call it out immediately. "Your glossary defines 'cancellation' as X, but you seem to mean Y. Which is it?"
-
-### Sharpen fuzzy language
-
-When the user uses vague or overloaded terms, propose a precise canonical term. "You're saying 'account': do you mean the Customer or the User? Those are different things."
-
-### Discuss concrete scenarios
-
-When domain relationships are being discussed, stress-test them with specific scenarios. Invent scenarios that probe edge cases and force the user to be precise about the boundaries between concepts.
-
-### Cross-reference with code
-
-When the user states how something works, check whether the code agrees. If you find a contradiction, surface it: "Your code cancels entire Orders, but you just said partial cancellation is possible. Which is right?"
-
-### Update GLOSSARY.md inline
-
-When a term is resolved, update `GLOSSARY.md` right there. Don't batch these up: capture them as they happen. Use the format in [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md).
-
-`GLOSSARY.md` should be totally devoid of implementation details. Do not treat `GLOSSARY.md` as a spec, a scratch pad, or a repository for implementation decisions. It is a glossary and nothing else.
-
-### Offer ADRs sparingly
-
-Only offer to create an ADR when all three are true:
-
-1. **Hard to reverse**: the cost of changing your mind later is meaningful
-2. **Surprising without context**: a future reader will wonder "why did they do it this way?"
-3. **The result of a real trade-off**: there were genuine alternatives and you picked one for specific reasons
-
-If any of the three is missing, skip the ADR. Use the format in [ADR-FORMAT.md](./ADR-FORMAT.md).
+1. **对照词典当场纠偏**：当用户的表述与现有 `GLOSSARY.md` 定义冲突时立刻温柔点出：“词典里把 **Surface Preset** 定义为只存物理摩擦与脚步声的数据资产，但你刚才说里面还带法线贴图开关，你指的是 **Material Template** 还是想扩充定义？”
+2. **劈开一词多义的模糊黑话**：遇到在游戏工程里身兼多职的词立即提议精确拆分：
+   - 说“烘焙（Bake）”：是指 **Lightmap Bake（光照烘焙）**、**VAT Bake（顶点动画纹理导出）** 还是 **Texture Map Bake（高低模法线/AO 烘焙）**？
+   - 说“代理（Proxy）”：是指 **Collision Proxy（碰撞简模）**、**HLOD Proxy（远景合并代理网格）** 还是 **Shadow Proxy（替身投影体）**？
+   - 说“材质（Material）”：是指 **Master Material（母材质）**、**Material Instance（美术可调实例）** 还是 **Runtime MID（运行时动态实例）**？
+3. **用具体极端游戏场景做压力测试**：讨论管线关系时主动构造边界案例逼出清晰边界（例如：“如果一个破损建筑既要支持 RVT 地形混合，又要支持受击局部变焦黑，这两套数据在你的概念模型里归谁管、谁覆盖谁？”）。
+4. **与现有代码和 Shader 交叉印证**：发现口头描述与工程里的 `.gdshader` / `.ush` / Python 导出脚本现状矛盾时，当场摆出事实请用户定夺以哪个为准。
+5. **当场落盘更新 `GLOSSARY.md`，克制创建 ADR**：
+   - 术语一旦达成共识，立刻按 [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md) 写入 `GLOSSARY.md`（词典里**只写概念定义与关系，严禁塞入文件路径、代码细节或待办列表**）。
+   - 只有同时满足**高逆转成本、无背景会令人困惑、真实权衡取舍**三条硬标准的重大渲染/管线决策，才按 [ADR-FORMAT.md](./ADR-FORMAT.md) 提议写入 `docs/adr/`。

@@ -1,33 +1,35 @@
-Skills are organized into bucket folders under `skills/`:
+# 仓库维护规范 (TA Dev Branch)
 
-- `engineering/`: daily code work
-- `productivity/`: daily non-code workflow tools
-- `misc/`: kept around but rarely used, not promoted
-- `in-progress/`: beta: public on purpose, feedback wanted, not shipped in the plugin
-- `deprecated/`: no longer used
+技能按职责存放在 `skills/` 下的五个分桶目录中：
 
-Every skill in `engineering/` or `productivity/` (the **promoted** buckets) must have a reference in the top-level `README.md` and an entry in `.claude-plugin/plugin.json`'s `skills` array (the Claude Code plugin ships exactly the promoted set). Skills in `misc/`, `in-progress/`, and `deprecated/` must not appear in either.
+- `engineering/`: 游戏技术美术（UE5 / Godot 4 / Shader / DCC 管线 / 编辑器工具）日常核心工程技能
+- `productivity/`: 通用设计与协作效率技能（拷问、交接、异步问卷、渐进式私教）
+- `misc/`: 低频辅助技能（如 Git 安全护栏），不默认随主插件分发
+- `in-progress/`: 实验性 Beta 技能，本地软链接可用，不进入主插件清单
+- `deprecated/`: 已淘汰的纯 Web / TypeScript 专属旧技能
 
-Install commands are copied verbatim from [.agents/install-block.md](./.agents/install-block.md). `.claude-plugin/marketplace.json` is the repo's own marketplace. Every agent except Claude Code installs from it to get automatic updates, and Claude Code uses `claude-plugins-official`. Run `claude plugin validate . --strict` after touching either manifest. [ADR 0002](./.agents/adr/0002-ship-as-a-claude-code-plugin.md) records why.
+凡位于 `engineering/` 或 `productivity/`（即**主推分桶**）中的技能，必须同时满足以下四项一致性要求：
 
-Each skill entry in the top-level `README.md` must link the skill name to its `SKILL.md`.
+1. 出现在顶层 `README.md` 的技能索引中（链接到对应的 `SKILL.md`，并按 **User-invoked** 与 **Model-invoked** 分组）。
+2. 出现在对应分桶 `skills/<bucket>/README.md` 中。
+3. 列入 `.claude-plugin/plugin.json` 的 `skills` 数组。
+4. 在 `docs/<bucket>/<skill-name>.md` 拥有对应的说明文档页。
 
-Each bucket folder has a `README.md` that lists every skill in the bucket with a one-line description, with the skill name linked to its `SKILL.md`. The promoted buckets' `README.md`s and the top-level `README.md` group entries into **User-invoked** and **Model-invoked**; non-promoted bucket `README.md`s (`misc/`, `in-progress/`) use a flat list.
+非主推分桶（`misc/`、`in-progress/`、`deprecated/`）中的技能严禁出现在顶层 `README.md` 参考索引或 `.claude-plugin/plugin.json` 中。
 
-Skills in `engineering/` and `productivity/` also have a human-facing docs page at `docs/<bucket>/<skill-name>.md` (the docs tree mirrors those two bucket folders under `skills/`). The published URL is `https://aihero.dev/skills-<skill-name>` regardless of bucket: the docs path is repo organisation only. When you add, rename, or change the behaviour of a skill in `engineering/` or `productivity/`, create or re-sync its docs page following [.agents/writing-docs.md](./.agents/writing-docs.md). A finished page carries four sections: **What it does**, **When to reach for it**, **Common questions**, and **It's working if**. `writing-docs.md` holds the template, the section order, and where to hunt for the questions. Skills in the non-promoted buckets (`misc/`, `in-progress/`, `deprecated/`) get **no** docs page. The one exception is a promoted skill removed outright: its page stays, marked archived (see `writing-docs.md`).
+## 调用模式同步
 
-Every `SKILL.md` is either user-invoked (`disable-model-invocation: true` plus `policy.allow_implicit_invocation: false` in `agents/openai.yaml`, reachable only by the human) or model-invoked (model- or user-reachable). See [.agents/invocation.md](./.agents/invocation.md).
+每个 `SKILL.md` 必须明确属于以下两种模式之一（详见 [.agents/invocation.md](./.agents/invocation.md)）：
 
-[`ask-matt`](./skills/engineering/ask-matt/SKILL.md) is the router that maps every user-reachable skill and how they relate. The same trigger that re-syncs a docs page applies to it: whenever you add, rename, remove, or change how a user-reachable skill fits the flows, re-read `ask-matt`'s `SKILL.md` and update it so the map stays accurate: a new skill it never mentions, or a stale one it still routes to, is a router that lies.
+- **用户主动调用（User-invoked）**: `SKILL.md` frontmatter 设置 `disable-model-invocation: true`，同时 `agents/openai.yaml` 设置 `policy.allow_implicit_invocation: false`。职责是编排流程。
+- **模型可自动调用（Model-invoked）**: 省略 `disable-model-invocation` 与 `policy` 字段，在 `description` 中写明清晰的触发场景（如渲染材质、资产校验、掉帧诊断、深模块设计）。职责是承载可复用的专业纪律。
 
-To (re)link every skill outside `deprecated/` and `misc/` into the local harness skill directories (`~/.claude/skills`, `~/.agents/skills`), run `scripts/link-skills.sh`. Each entry is a symlink into this repo, so a `git pull` keeps installed skills current; re-run the script after adding, removing, or renaming a skill.
+[`ask-ta`](./skills/engineering/ask-ta/SKILL.md) 是整个技能集的工作流路由器。每当新增、重命名、移除或调整任何用户可达技能在工作流中的位置时，必须同步更新 `ask-ta/SKILL.md`。
 
-No em-dashes anywhere in this repo's prose (`SKILL.md` files, docs, `README.md`, `CHANGELOG.md`, ADRs, changesets, code comments). Where a sentence reaches for one, rewrite it instead with a comma, colon, period, parentheses, or a conjunction, whichever the sentence actually wants; never do a blind character substitution.
+## 本地链接与校验
 
-Every skill that dispatches a subagent says to start it with a fresh context window. Some harnesses (Codex, for one) fork the parent conversation by default, and a fork inherits the parent's context, which is what the subagent was meant to escape.
+- **Windows (PowerShell)**: 运行 `./scripts/link-skills.ps1`，通过免管理员权限的 Directory Junction 将主用技能链接到 `~/.claude/skills` 与 `~/.agents/skills`。
+- **macOS / Linux / Git Bash**: 运行 `./scripts/link-skills.sh` 创建符号链接。
+- **仓库校验**: 修改任何技能或清单后，运行 `python3 scripts/check-repo.py`（无需安装 npm 依赖即可完成全量校验）或 `npm run check-frontmatter` 与 `npm run check-plugin-version`。
 
-## Agent skills
-
-### Triage labels
-
-Canonical names, unchanged. See `docs/agents/triage-labels.md`. Issues are judged against [`SCOPE.md`](./SCOPE.md).
+注意：正文避免使用破折号（em-dash），统一使用冒号、括号、逗号或短横线连接；所有派发子智能体（Subagent）的技能都必须指示以全新的上下文窗口（fresh context window）启动。

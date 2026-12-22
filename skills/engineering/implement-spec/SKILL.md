@@ -1,42 +1,33 @@
 ---
 name: implement-spec
-description: "Implement the result of /to-spec and /to-tickets in code."
+description: "在单条集成分支上按任务依赖图推进 /to-spec 与 /to-tickets 产出的整套任务单，自动管理二进制资产互斥并发与收尾双轴审查。"
 disable-model-invocation: true
 ---
 
-You have been provided a spec. This spec should have tickets associated with it, describing how to implement the spec.
+# Implement Spec (规格书全图并发集成构建)
 
-The issue tracker should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
+你将把一份已拆好任务单的技术美术规格书完整落地到一条**集成分支（Integration Branch）**上，并按任务追踪器的规范逐一结单。
 
-The goal is the entire spec implemented on a single **integration branch**, with every ticket resolved the way the issue tracker closes work.
+若尚未配置任务追踪器与 `ta-stack.md`，提示用户先运行 `/setup-ta-skills`。
 
-The tickets are not a list of steps. They are a **task graph** with blocking relationships between them. This means there is always a **frontier** of tickets which are ready to be grabbed.
+任务单构成的是一张带阻塞关系的**任务依赖图（Task Graph）**，任何时刻无未结前置依赖的任务单集合构成可认领的**前沿（Frontier）**。将所有具体编码与排障工作委派给拥有**全新上下文窗口**的子智能体，主会话只通过精炼的**上下文指针**（规格书路径、任务单号、调研笔记、`ta-stack.md` 与前置提交 SHA）进行轻量编排。
 
-Delegate all hands-on work, including debugging, to subagents, each started with a fresh context window.
+## 游戏工程并发红线（铁律）
 
-Communication to and from subagents should be sparse. Communicate primarily through **context pointers**: to the spec, tickets, research notes, and previous commits. Don't duplicate information already available via pointers.
+在并行启动多个 **Implementer 子智能体**（各自位于独立 Git Worktree 分支）前，必须检查前沿任务单触碰的资产类型：
+- **纯文本且职责隔离的模块**（独立的 C++/GDScript 模块、独立的 `.ush`/`.gdshaderinc` 文件、独立的 Python DCC 工具脚本）-> **可安全并行启动 Worktree 并发实现**。
+- **任何触碰相同 Git LFS 二进制资产（`.uasset` / `.umap` / `.blend` / `.hip*` / `.hda*` / `.fbx` / `.glb` / 已 `git lfs lock` 的文件）或共享巨型场景/资源文件（`.tscn` / 顶层母材质）的任务单** -> **严禁并行跑在两个 Worktree 里！** 二进制文件无法三方合并，强行并发必出死锁或资产损坏；此类任务单即使在追踪器上没有显式阻塞边，编排器也必须将它们排入串行队列依次合入集成分支后再启动下一张。
 
-**Implementer subagents** should be run in the background where possible for maximum concurrency.
+## 执行步骤
 
-## Steps
-
-1. Read the spec and tickets to understand the task graph.
-
-2. (optional) Use an **exploration subagent** to conduct any exploration required by the tickets - relevant codebase files or external documentation. Ensure the exploration subagent can save files - it should save its markdown notes in a directory outside the repo, accessible by all future subagents. This lets **implementer subagents** focus on implementation rather than exploration.
-
-3. Create the integration branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
-
-4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Each implementer subagent:
-   - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
-   - calls the Skill tool with `tdd` to build the ticket;
-   - merges the integration branch tip into its own branch before reporting done
-
-5. Once an **implementer subagent** completes, merge its work to the integration branch with a **merger subagent**.
-
-6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
-
-7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch. Fix all issues raised by the code review in a single fresh **implementer subagent**.
-
-8. If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
-
-9. Clean up all **implementer subagent** worktrees.
+1. 读取规格书、所有关联任务单与 `docs/agents/ta-stack.md`，绘出完整任务依赖图与二进制互斥约束。
+2. （可选）若有任务单需要先摸清引擎源码或现有插件结构，先派发一个**探索子智能体（Exploration Subagent）**将笔记保存到仓库外所有子智能体可读的临时共享目录，避免后续每个实现子智能体重复翻代码。
+3. 创建集成分支（若追踪器通过 PR/MR 关单，在首个任务单合入后开启关联该规格书与任务单的 Draft PR/MR）。
+4. 对当前前沿中可安全并发的每张任务单，在独立 Worktree 分支上启动全新的 **Implementer 子智能体**：
+   - 确认基于集成分支最新头部；
+   - 按任务类型调用 `tdd`、`shader-lookdev`、`dcc-comfy-pipeline` 或 `asset-validation` 完成构建与无头验证；
+   - 汇报完成前先将集成分支最新头部合入自身分支解决文本冲突。
+5. 每完成一个实现子智能体，启动 **Merger 子智能体**将其合入集成分支。
+6. 更新前沿队列，拉起新解锁的任务单子智能体，循环直至全图任务单全部合入。
+7. 在集成分支上调用 Skill 工具运行 `"code-review"`（对照整份规格书做 Standards + Spec 双轴总审），用一个新的实现子智能体统一修复审查指出的所有问题。
+8. 更新 PR/MR 正文（使用 `pr` 模板写入结构图、验证证据与单向门风险）、附上审查报告并标为可审阅（或按本地 `.scratch/` 规范将各任务单状态标为已完成），最后彻底清理所有临时 Worktree。

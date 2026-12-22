@@ -1,32 +1,19 @@
-# RESOURCES.md Format
+# RESOURCES.md 格式规范
 
-`RESOURCES.md` is the curated set of trusted sources for this topic. Knowledge for explainers should be drawn from here, not from parametric guesses. Wisdom comes from the communities listed here.
-
-## Structure
+只收录高可信一手资料与高水准技术社区，每条必附一行说明“涵盖什么、遇到什么问题时翻它”，定期剔除过时水文。
 
 ```md
-# {Topic} Resources
+# {主题} 权威资料库
 
-## Knowledge
+## Knowledge（一手文档、源码与经典文献）
 
-- [Book: _The Science and Practice of Strength Training_ by Zatsiorsky & Kraemer](https://example.com)
-  Foundational text on programming and adaptation. Use for: anything to do with periodisation, recovery, intensity zones.
-- [Article: "How Much Should I Train?" by Greg Nuckols (Stronger By Science)](https://example.com)
-  Evidence-based review of volume landmarks. Use for: weekly set targets per muscle group.
+- [Godot 4 Shading Language Official Reference](https://docs.godotengine.org/en/stable/tutorials/shaders/shader_reference/shading_language.html)
+  官方着色语言语法、内置变量空间说明与渲染模式全表。核对内置矩阵空间时必查。
+- [SIGGRAPH Course: Physically Based Shading in Theory and Practice](https://blog.selfshadow.com/publications/)
+  工业界 PBR 微表面模型、能量守恒与材质分层一手讲义。
 
-## Wisdom (Communities)
+## Wisdom（高信噪比交流社区）
 
-- [r/weightroom](https://reddit.com/r/weightroom)
-  High-signal subreddit, moderated against bro-science. Use for: programme critique, plateau troubleshooting.
-- Local: Tuesday strength class at {gym name}
-  Use for: real-time coaching feedback on lifts.
+- [Real-Time VFX Community](https://realtimevfx.com/)
+  全球游戏特效与技术美术实战拆解社区，适合观摩生产级贴图打包与粒子技巧。
 ```
-
-## Rules
-
-- **High-trust only.** Prefer primary sources, recognised experts, peer-reviewed work, and communities with strong moderation. If a resource is marketing dressed as education, leave it out.
-- **Annotate every entry.** A bare link is useless in three months. Add one line: what it covers and when to reach for it.
-- **Group by Knowledge / Wisdom.** Mirrors the philosophy in [SKILL.md](./SKILL.md). It is fine for a resource to appear in only one group.
-- **Surface gaps explicitly.** If no good resource exists for an area the mission needs, write a `## Gaps` section listing what is missing. This drives future search.
-- **Prune ruthlessly.** A resource that turned out to be wrong, shallow, or off-mission should be removed, not buried. Better five sharp sources than thirty mediocre ones.
-- **Record community preferences.** If the user has opted out of joining communities, note it here so future sessions don't keep proposing them.

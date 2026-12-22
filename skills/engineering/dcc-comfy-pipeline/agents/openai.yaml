@@ -1,0 +1,3 @@
+interface:
+  display_name: "DCC & ComfyUI Pipeline"
+  short_description: "Houdini、Blender、ComfyUI 与引擎间的数据交换、无头自动化及 Git LFS 规范"

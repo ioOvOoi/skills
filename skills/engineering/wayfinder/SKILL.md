@@ -1,128 +1,61 @@
 ---
 name: wayfinder
-description: Plan a huge chunk of work (more than one agent session can hold) as a shared map of decision tickets on your issue tracker, and resolve them one at a time until the way to the destination is clear.
+description: 为远超单次会话容量的大型技术美术开荒工程（如升级渲染管线、搭建跨 DCC 全自动资产流水线、开放世界 PCG 生态体系）在任务追踪器上建立共享决策地图，逐张攻克决策单直至路径完全清晰。
 disable-model-invocation: true
 ---
 
-A loose idea has arrived, too big for one agent session, and wrapped in fog: the way from here to the **destination** isn't visible yet. Wayfinding is about finding that way, not charging at the destination. This skill charts the way as a **shared map** on the repo's issue tracker, then works its **decision tickets** (questions whose resolution is a decision, not slices of a build to execute) one at a time until the route is clear.
+# Wayfinder (大型技术美术工程开荒领航)
 
-The destination varies per effort, and naming it is the first act of charting: it shapes every ticket. It might be a spec to hand off and iterate on, a decision to lock before planning starts, or a change made in place like a data-structure migration. The map is domain-agnostic: engineering work, course content, whatever fits the shape.
+当一个庞大且充满迷雾的想法摆在面前（例如：“我们要做一套兼容 PC 与移动端的风格化卡通角色渲染 + Blender 法线修型自动导出管线”，或者“把现有手摆关卡改造成 Houdini/PCG 程序化生成 + HLOD 自动烘焙流水线”），单次会话根本装不下，直接写代码更是必死无疑。
 
-## Plan, don't do
+Wayfinder **默认只产出决策，不直接写最终生产交付物**。它在项目的任务追踪器上维护一张**共享地图（`wayfinder:map`）**，把通往终点路上的未知拆成一张张**决策单（Decision Tickets）**，每次会话只专注攻克前沿的一张单，拨开眼前的战争迷雾（Fog of war），直到所有关键技术分岔口全部落定，再丝滑移交给 `/to-spec` 进入常规构建流。
 
-Wayfinder is **planning** by default: each ticket resolves a decision, and the map is done when the way is clear, with nothing left to decide before someone goes and does the thing. The pull to just do the work is usually the signal you've reached the edge of the map and it's time to hand off. An effort can override this in its **Notes**, carrying execution into the map itself, but absent that, produce decisions, not deliverables.
+在所有人可读的叙述与地图索引中，**永远使用决策单的完整标题名称指代它**（把链接包在标题里），绝不甩出一排谁也看不懂的 `#12, #13, #14` 裸编号。
 
-## Refer by name
+## 地图结构（Map Body）
 
-Every map and ticket is an issue, so it has a **name**: its title. In everything the human reads (narration, the map's Decisions-so-far), refer to it by that name, never by a bare id, number, or slug. A wall of `#42, #43, #44` is illegible; names read at a glance. The id and URL don't vanish; a name wraps its link, but they ride _inside_ the name, never stand in for it.
-
-## The Map
-
-The map is a single issue on this repo's issue tracker, labelled `wayfinder:map`, the canonical artifact. Its tickets are child issues of the map.
-
-The map is an **index**, not a store. It lists the decisions made and points at the tickets that hold their detail; a decision lives in exactly one place, its ticket, so the map never restates it, only gists it and links.
-
-**Where the map, its child tickets, blocking, and frontier queries physically live is tracker-specific.** The issue tracker should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`. Consult the tracker doc's "Wayfinding operations" section for how _this_ repo expresses them. If no tracker has been provided, default to the local-markdown tracker.
-
-### The map body
-
-The whole map at low resolution, loaded once per session. Open tickets are **not** listed: they are open child issues, found by query.
+地图本身是追踪器上的一张总索引单（本地 `.scratch/<effort>/map.md` 或带 `wayfinder:map` 标签的 Issue），每次会话开头只需轻量加载它：
 
 ```markdown
-## Destination
+## Destination（终点定义）
 
-<what reaching the end of this map looks like: the spec, decision, or change this effort is finding its way to. One or two lines; every session orients to it before choosing a ticket.>
+<一两句话钉死这张地图走完时的交付标准：例如“敲定跨 PC/Android 的卡通角色渲染架构、法线烘焙通道协议与材质参数规格，可直接移交 /to-spec 拆单排期”。>
 
-## Notes
+## Notes（全局上下文与必调技能）
 
-<domain; skills every session should consult; standing preferences for this effort>
+<目标引擎栈、目标硬件帧预算、每次会话需遵循的技能如 shader-lookdev / codebase-design 等>
 
-## Decisions so far
+## Decisions so far（已落定决策索引）
 
-<!-- the index: one line per closed ticket, enough to judge relevance, then zoom the link for the detail the ticket holds -->
+- [<已结决策单标题>](link): <一句话浓缩拍板结论，需看推导细节再点进链接>
 
-- [<closed ticket title>](link): <one-line gist of the answer>
+## Not yet specified（战争迷雾区：范围内但尚无法精确提问的远期未知）
 
-## Not yet specified
+<随着前置决策解开，这里的迷雾块会逐步毕业转化为具体的子决策单>
 
-<!-- see "Fog of war": in-scope fog you can't ticket yet; graduates as the frontier advances -->
-
-## Out of scope
-
-<!-- see "Out of scope": work ruled beyond the destination; closed, never graduates -->
+## Out of scope（明确划出本次终点之外的事项）
 ```
 
-### Tickets
+## 四种决策单类型（`wayfinder:<type>`）
 
-Each ticket is a **child issue** of the map; the tracker's issue id is its identity. Its body is the question, sized to one 100K token agent session:
+- **`research`（后台自动 AFK）**：需要查阅引擎底层源码、官方文档、图形 API 限制或论文才能拿到的客观事实（如“确认 Godot 4 Mobile 渲染器是否支持在自定义空间着色器中读取深度纹理与法线缓冲”）。启动全新窗口子智能体调用 `"research"` 技能并行跑完，结果存放在 `research/<name>` 分支并在单上留指针，始终用来解锁下游的拷问单。
+- **`prototype`（人机交互 HITL）**：必须进视口看画面或试跑样本才能拍板的问题（如“对比外扩法线壳描边与深度法线后处理描边在本项目硬表面模型折角处的断线情况与帧耗时”）。调用 `"prototype"` 技能完成对比实验并链接原型分支。
+- **`grilling`（人机交互 HITL，默认主力）**：与用户深度权衡取舍。连续调用两次 Skill 工具加载 `"grilling"` 与 `"domain-modeling"`，严禁 Agent 自问自答替人类拍板！
+- **`task`（前置准备动作）**：在做决策前必须先完成的纯铺垫工作（如导出 3 个真实角色测试 FBX、配通真机 Android Vulkan 帧率采集环境），记录完成后产出的环境事实以解锁后续决策单。
 
-```markdown
-## Question
+## 两种运行模式（除并发派发 `research` 外，单次会话最多只结一张决策单！）
 
-<the decision or investigation this ticket resolves>
-```
+### 模式 A：绘制初始地图（Chart the map）
 
-Each ticket carries a `wayfinder:<type>` label, one of `research`, `prototype`, `grilling`, `task` (see [Ticket Types](#ticket-types)). `wayfinder:` labels are the only labels a map and its tickets carry, never a triage label like `ready-for-agent`: they are decisions, not implementation work.
+1. 调用 `"grilling"` 与 `"domain-modeling"` 先钉死 **Destination（终点）**；
+2. 广度优先（Breadth-first）快速扫描整个问题域，找出当前立即可精确提问的前沿决策与远期迷雾（若发现全程毫无迷雾、一次普通会话就能搞定，立即停下建议用户直接走 `/grill-with-docs` -> `/to-spec`）；
+3. 创建 `wayfinder:map` 主单，填入终点、备注与 `Not yet specified` 迷雾区；
+4. 第一遍创建所有当前已能精确表述的子决策单，第二遍用真实单号补齐阻塞依赖边（Blocked by）；
+5. 并发启动后台子智能体跑掉所有新建的 `research` 调研单，随即停下结束本次建图会话。
 
-A session **claims** a ticket by assigning it to the dev driving the map, **first**, before any work, so concurrent sessions skip it. That assignee _is_ the claim: an open, unassigned ticket is unclaimed.
+### 模式 B：推进地图（Work through the map）
 
-Blocking uses the tracker's **native** dependency relationship: essential because it renders the frontier _visually_ in the tracker's own UI, so the human sees what's takeable without opening the map. Only a tracker that lacks native blocking falls back to a body convention. A ticket is **unblocked** when every ticket blocking it is closed; the **frontier** is the open, unblocked, unclaimed children, the edge of the known.
-
-The answer isn't part of the body; it's recorded on resolution (see [Work through the map](#work-through-the-map)). Assets created while resolving a ticket are linked from the issue, not pasted in.
-
-## Ticket Types
-
-Every ticket is either **HITL** (human in the loop, worked _with_ a human who speaks for themselves) or **AFK**, driven by the agent alone. A HITL ticket only resolves through that live exchange; the agent never stands in for the human's side of it (a grilling agent that answers its own questions has broken this).
-
-- **Research** (AFK): Reading documentation, third-party APIs, or local resources like knowledge bases to surface a fact a decision waits on. Resolved by a subagent that calls the Skill tool with "research". It always blocks a grilling ticket where the findings are discussed. Use when knowledge outside the current working directory is required.
-- **Prototype** (HITL): Call the Skill tool with "prototype". Links the prototype as an asset. Use when "how should it look" or "how should it behave" is the key question.
-- **Grilling** (HITL): Conversation. The default case. Always call the Skill tool twice, for "grilling" and "domain-modeling".
-- **Task** (HITL or AFK): Manual work that must happen before a _decision_ can be made: nothing to decide, prototype, or research, but the discussion is blocked until it's done. Signing up for a service so its API can be judged, provisioning access, moving data so its shape can be seen. This is the one type that _does_ rather than decides, and it earns its place by unblocking a decision, not by delivering the destination. The agent drives it alone where it can (AFK); otherwise it hands the human a precise checklist (HITL). Resolved when the work is done; the answer records what was done and any resulting facts (credentials location, new URLs, row counts) later tickets depend on.
-
-## Fog of war
-
-The map is _deliberately_ incomplete: don't chart what you can't yet see. Beyond the live tickets lies the **fog of war**: the dim view of decisions and investigations you can tell are coming but can't yet pin down, because they hang on questions still open. Resolving a ticket clears the fog ahead of it, graduating whatever's now specifiable into fresh tickets, one at a time, until the way to the destination is clear and no tickets remain.
-
-The map's **Not yet specified** section is where that dim view is written down: the suspected question, the area to revisit later. It's the undiscovered frontier _toward_ the destination: everything here is in scope, just not sharp enough to ticket. Write as loosely or as fully as the view allows; it doubles as a signpost for collaborators reading where the effort is headed.
-
-**Fog or ticket?** The test is whether you can state the question precisely now, _not_ whether you can answer it now.
-
-- **Ticket when** the question is already sharp, even if it's blocked and you can't act on it yet.
-- **Not yet specified when** you can't yet phrase it that sharply. Don't pre-slice the fog into ticket-sized pieces: it's coarser than a ticket, and one patch may graduate into several tickets, or none, once the frontier reaches it.
-
-**Not yet specified** excludes what's already decided (Decisions so far), what's already a live ticket, and what's out of scope (the next section).
-
-## Out of scope
-
-Fog only ever gathers _toward_ the destination. The destination fixes the scope, so work beyond it is **out of scope**: it isn't fog, and it doesn't belong in **Not yet specified**. It gets its own **Out of scope** section on the map: work you've consciously ruled out of _this_ effort. Scope, not sharpness, lands it here.
-
-Out-of-scope work never graduates (the frontier stops at the destination), so it returns only if the destination is redrawn, and then as a fresh effort, not a resumption.
-
-Ruling something out of scope is a scoping act, not a step on the route. When a ticket that already exists turns out to sit past the destination (mis-scoped in while charting, or exposed by a resolution), **close it** (a closed ticket is unambiguously off the frontier) and leave one line in the **Out of scope** section: the gist plus why it's out of scope, linking the closed ticket. It stays out of **Decisions so far**, which records the route actually walked; a scope boundary isn't a step on it.
-
-## Invocation
-
-Two modes. Either way, **never resolve more than one ticket per session**, with the exception of research tickets.
-
-### Chart the map
-
-User invokes with a loose idea.
-
-1. **Name the destination.** Call the Skill tool twice, for "grilling" and "domain-modeling", to pin down what this map is finding its way to: the spec, decision, or change. The destination fixes the scope, so it's settled first.
-2. **Map the frontier.** Grill again, **breadth-first** this time: fan out across the whole space rather than deep on any one thread, surfacing the open decisions and the first steps takeable now. **If this surfaces no fog** (the way to the destination is already clear, the whole journey small enough for one session), you don't need a map. Stop and ask the user how they'd like to proceed.
-3. **Create the map** (label `wayfinder:map`): Destination and Notes filled in, Decisions-so-far empty, the fog sketched into **Not yet specified**.
-4. **Create the tickets you can specify now** as child issues of the map, then wire blocking edges in a **second pass** (issues need ids before they can reference each other). Write cross-references in that pass too, with real ids: a placeholder `#<n>` auto-links to an unrelated issue. Wiring sorts them into the frontier and the blocked; everything you can't yet specify stays in the fog: the **Not yet specified** section.
-5. **Fire the research subagents.** For each `research` ticket you just created, spin up a subagent with a fresh context window that calls the Skill tool with "research" to resolve it in parallel, capturing its findings on a throwaway `research/<name>` branch with a context pointer from the ticket. Push the branch but open no PR: it is never merged.
-6. Stop: charting is one session's work; it hand-resolves nothing.
-
-### Work through the map
-
-User invokes with a map (URL or number). A ticket is **optional**: without one, you pick the next decision, not the user.
-
-1. Load the **map**: the low-res view, not every ticket body.
-2. Choose the ticket. If the user named one, use it. Otherwise take the first frontier ticket in order; if none remain, ask the user how to turn **Not yet specified** into tickets: the map isn't done until it's empty. **Claim it**: assign it to yourself before any work.
-3. Resolve it as the type its `wayfinder:<type>` label names (see [Ticket Types](#ticket-types)). Read the label, not just the body: the body never states the type. **Zoom as needed**: fetch the full body of any related or closed ticket on demand; call the Skill tool for whichever skills the `## Notes` block names. If in doubt, call the Skill tool twice, for "grilling" and "domain-modeling".
-4. Record the resolution: post the answer as a **resolution comment**, **close** the issue, and **add a context pointer** under the map's `## Decisions so far` heading.
-5. Add newly-surfaced tickets (create-then-wire); graduate any fog the answer has made specifiable, clearing each graduated patch from **Not yet specified** so it lives only as its new ticket. If the answer reveals that a ticket (this one or another) sits beyond the destination, **rule it out of scope** rather than resolving it on the route. If the decision invalidates other parts of the map, update or delete those tickets.
-
-The user may run unblocked tickets in parallel, so expect other sessions to be editing the tracker concurrently.
+1. 读取地图总览，选取用户指定的单，或自动认领（Claim）当前前沿第一张未阻塞且未认领的决策单；
+2. 按其 `wayfinder:<type>` 类型执行（按需点开关联历史单读取详情）；
+3. 将最终决策写为结单评论并关单，在主地图 `## Decisions so far` 追加一行结论摘要指针；
+4. 根据刚得出的答案拨开前方迷雾：将 `Not yet specified` 中已变清晰的事项毕业为新子单并连好依赖边，将暴露出来超出终点的事项移入 `## Out of scope`，清理失效旧单。当开着的子单与 `Not yet specified` 双双清零时，地图大功告成，提示用户运行 `/to-spec` 收网构建！

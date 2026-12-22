@@ -1,5 +1,5 @@
 interface:
   display_name: "Grill Me"
-  short_description: "Sharpen a plan through interview"
+  short_description: "无仓库状态下的纯粹设计树深度拷问"
 policy:
   allow_implicit_invocation: false

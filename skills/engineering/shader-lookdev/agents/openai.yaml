@@ -1,0 +1,3 @@
+interface:
+  display_name: "Shader & Lookdev"
+  short_description: "UE5 与 Godot 4 着色器、材质架构与 GPU 性能优化规范"

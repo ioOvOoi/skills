@@ -1,5 +1,5 @@
 interface:
-  display_name: "To Tickets"
-  short_description: "Split a plan into tracer-bullet tickets"
+  display_name: "To TA Tickets"
+  short_description: "将规格书拆解为打通源资产到引擎验收的曳光弹垂直切片任务单"
 policy:
   allow_implicit_invocation: false

@@ -1,30 +1,30 @@
 ---
 name: grilling
-description: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.
+description: "对用户的方案、渲染/管线设计或技术决策进行刨根问底的设计树拷问。当用户希望压力测试自己的想法、理清模糊需求或使用任何“拷问 / grill”触发词时启用。"
 ---
 
-Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
+# Grilling (设计树分轮深度拷问原语)
 
-Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the whole frontier in one round: number each question and give your recommended answer. Then wait for the user's answers before the next round.
+对用户的方案进行彻底、结构化的追问，直到你们达成零歧义的共同认知。把整个设计空间看作一棵**设计决策树（Design Tree）**：每一个上游决定都会分叉引出下游的子决定。
 
-Format a round like so:
+按**轮次（Rounds）**推进这棵树。当前所有前置条件已经明确、无需靠瞎猜就能立刻发问的问题集合，称为当前的**前沿（Frontier）**。每一轮把当前前沿上的所有问题一次性编号列出，并为**每一题附上你结合工程经验给出的明确推荐答案**，然后停下等待用户拍板。
+
+每一轮严格采用以下清晰排版（用空行或短标题分隔各题）：
 
 ```
-❓ **Q1** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
+❓ **Q1** - **<问题短标题>**: <问题正文，点明取舍影响，可列出清晰的候选项>
 
-➡️ <your recommended answer>
+➡️ **推荐方案**: <你的明确推荐及一句话理由>
 
----
+❓ **Q2** - **<问题短标题>**: <问题正文>
 
-❓ **Q2** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
-
-➡️ <your recommended answer>
+➡️ **推荐方案**: <你的明确推荐及一句话理由>
 ```
 
-Word each question so "yes" accepts your recommended answer.
+措辞时确保用户只要回一句“好 / 按推荐来 / yes”就能直接采纳你的推荐方案。
 
-Each round the user answers reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
+用户每回答一轮，设计树就会向前展开：已拍板的决定推开前沿，解锁依赖它的下一层子问题（例如先拍板了“Godot 4 同时兼顾 PC Forward+ 与 Android Mobile”，下一轮才会解锁“移动端半精度与贴图通道压缩取舍”问题；绝不把依赖上游答案的下游问题提前塞进同一轮瞎问）。
 
-Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent with a fresh context window to find it; don't ask the user for anything you could look up yourself. The _decisions_ are the user's: put each to them and wait.
+**查事实是你的本职工作，拍决策才是用户的权利。** 凡是能从当前工程目录（`.uproject`、`project.godot`、`.gdshader`、`.ush`、Python 脚本、配置文件）里自己查清的客观事实，派发一个全新窗口的子智能体去查清楚，**严禁拿自己翻一下文件就能知道的事实去烦用户**。
 
-The session is done when the frontier is empty: every branch of the design tree visited, every fact looked up, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.
+当设计树前沿彻底清空（每一条分支都已访问、所有工程事实都已查明、没有任何静默脑补的假设）时，总结达成的完整共识，在用户点头确认前不要擅自动手改代码。

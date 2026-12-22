@@ -1,5 +1,5 @@
 interface:
-  display_name: "Retro"
-  short_description: "Conduct a retrospective on a coding session."
+  display_name: "TA Session Retro"
+  short_description: "复盘技术美术开发会话，将踩过的引擎与资产坑转化为自动化门禁与环境改进"
 policy:
   allow_implicit_invocation: false

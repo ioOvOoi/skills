@@ -1,5 +1,5 @@
 interface:
   display_name: "Wait What"
-  short_description: "Re-pitch that: simpler, with the context I'm missing"
+  short_description: "没听懂上一条回复时立刻喊停，结合项目术语表用直白大白话重讲"
 policy:
   allow_implicit_invocation: false

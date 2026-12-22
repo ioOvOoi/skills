@@ -1,3 +1,5 @@
+> **Archived in TA dev branch (v1.4.0).** Replaced by `setup-ta-skills` (see `docs/engineering/setup-ta-skills.md`).
+
 ## What it does
 
 `setup-matt-pocock-skills` answers three questions about one repo: where issues live, what the triage labels are called, and where the domain docs sit. It records the answers as markdown files under `docs/agents/`.

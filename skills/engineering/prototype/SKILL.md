@@ -1,26 +1,26 @@
 ---
 name: prototype
-description: Build a throwaway prototype to answer a design question. Use when the user wants to sanity-check whether a state model or logic feels right, or explore what a UI should look like.
+description: "构建抛弃式快速验证原型以回答一个技术美术设计问题。当用户需要进引擎对比材质/Shader/VFX 视觉方案与 GPU 耗时（Lookdev 原型），或想快速试跑一套 DCC 管线规则、PCG/程序化算法或编辑器工具逻辑时启用。"
 ---
 
-# Prototype
+# Prototype (技术美术抛弃式原型)
 
-A prototype is **throwaway code that answers a question**. The question decides the shape.
+原型是**为了回答一个明确问题而写的抛弃式资产或代码**。要回答的问题决定了原型的形态。
 
-## Pick a branch
+## 选择原型分支
 
-Identify which question is being answered, using the user's prompt, the surrounding code, or by asking if the user is around:
+根据用户意图与当前工程上下文判断属于哪一类问题（若真有歧义且用户在场，问一句确认）：
 
-- **"Does this logic / state model feel right?"** → read [LOGIC.md](LOGIC.md).
-- **"What should this look like?"** → read [UI.md](UI.md).
+- **“这个材质 / Shader / 后处理 / VFX 视觉上长什么样、哪种实现手感和帧耗时更好？”** -> 阅读 [LOOKDEV.md](LOOKDEV.md)。
+- **“这套资产管线规则 / 程序化算法 / 状态与数据变换逻辑跑起来对不对？”** -> 阅读 [PIPELINE-LOGIC.md](PIPELINE-LOGIC.md)。
 
-The two branches produce very different artifacts, so getting this wrong wastes the whole prototype. If the question is genuinely ambiguous and the user isn't reachable, default to whichever branch better matches the surrounding code (a backend module → logic; a page or component → UI) and state the assumption at the top of the prototype.
+两个分支的产物截然不同：前者在独立校准关卡（Lookdev Gym）中对比结构化视觉变体与渲染开销；后者剥离编辑器 GUI，用无头脚本或单文件可视化 HTML 秒级检验核心数据变换。
 
-## Rules that apply to both
+## 双分支通用的六条铁律
 
-1. **Throwaway from day one, and clearly marked as such.** Locate the prototype code close to where it will actually be used (next to the module or page it's prototyping for) so context is obvious, but name it so a casual reader can see it's a prototype, not production. For throwaway UI routes, obey whatever routing convention the project already uses; don't invent a new top-level structure.
-2. **Trivial to run.** A UI prototype starts from one command in the project's task runner: `pnpm <name>`, `python <path>`, `bun <path>`, etc. A logic demo is a single HTML file the user double-clicks. Either way, no thinking required to start it.
-3. **No persistence by default.** State lives in memory. Persistence is the thing the prototype is _checking_, not something it should depend on. If the question explicitly involves a database, hit a scratch DB or a local file with a clear "PROTOTYPE, wipe me" name.
-4. **Skip the polish.** No tests, no error handling beyond what makes the prototype _runnable_, no abstractions. The point is to learn something fast.
-5. **Surface the state.** After every action (logic) or on every variant switch (UI), print or render the full relevant state so the user can see what changed.
-6. **Capture it when done.** Fold any validated decision into the real code, then capture the prototype itself as a **primary source**: commit it to a throwaway branch, out of main, and leave a context pointer to that branch on the implementation issue. Capture the answer too (the verdict and the question it settled) in the issue or a commit. The main branch keeps only the validated decision.
+1. **第一天起就标明“抛弃式原型”**：命名必须让任何美术或程序一眼看出绝非正式生产资产（例如 UE 放在 `/Game/_Prototype/<Topic>/` 并以 `Proto_` 前缀命名；Godot 放在 `res://_prototype/<topic>/` 并以 `proto_` 开头；脚本加 `proto_` 前缀）。严禁直接修改正式游戏的顶层母材质或正式主关卡来做实验！
+2. **一键秒开运行**：Lookdev 原型必须是一个打开就能直接看对比的独立关卡/场景（`L_Proto_<Name>` 或 `proto_<name>.tscn`）；管线逻辑原型必须是一条命令行就能跑通的脚本（`python proto_xxx.py` / `godot --headless -s proto_xxx.gd`）或双击即开的单文件 HTML。
+3. **默认不写死持久化副作用**：管线原型默认在内存或 `/tmp`（或标记了 `PROTOTYPE_WIPE_ME` 的沙盒输出目录）上演练，绝不直接覆写工程里的正式 `.uasset` / `.tres` / `.fbx` 源资产。
+4. **砍掉一切工程包装**：原型阶段不写单元测试、不做复杂异常兜底、不搞过度抽象，唯一目标是**以最快速度拿到真凭实据**。
+5. **把状态与成本亮在明面上**：Lookdev 原型切换变体时必须直观展示当前变体名称、关键参数与 GPU 开销对比（指令数/采样数/毫秒数）；管线原型每次执行都要清晰打印或渲染输入与输出的变化。
+6. **拿到答案后立刻归档收尾**：把验证胜出的算法或参数结构正式重写进生产母材质或插件模块，随后将原型本身提交到独立的 `prototype/<name>` 分支留作**一手参考档案（Primary Source）**，在任务单上留下分支指针，保持主干（`main`/`dev`）干干净净。

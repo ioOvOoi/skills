@@ -1,18 +1,17 @@
 ---
 name: handoff
-description: Compact the current conversation into a handoff document for another agent to pick up.
-argument-hint: "What will the next session be used for?"
+description: 将当前对话上下文浓缩为便携交接文档，供另一个工程目录（如 DCC 仓切引擎仓）、原型环境或新 Agent 会话无缝接力。
+argument-hint: "下一个会话准备聚焦做什么？"
 disable-model-invocation: true
 ---
 
-Write a handoff document summarising the current conversation so a fresh agent can continue the work. Save to the temporary directory of the user's OS (`$TMPDIR`, else `/tmp`; `%TEMP%` on Windows) - not the current workspace.
+# Handoff (跨会话 / 跨目录上下文交接单)
 
-Start the document with the date and time you wrote it, and tell the next agent that every claim was true then but may have moved on: check any state (branches, PRs, issues) before acting on it.
+编写一份高信噪比的交接文档，让一个全新启动的 Agent 会话能瞬间接过手头的工作。将文件保存在操作系统的临时目录（`$TMPDIR`，回退 `/tmp` 或 Windows `%TEMP%`），**不要写进当前工程仓库**，并把生成的完整绝对路径发给用户。
 
-Include a "suggested skills" section in the document, naming which skills the next agent should call the Skill tool for.
-
-Do not duplicate content already captured in other artifacts (specs, plans, ADRs, issues, commits, diffs). Reference them by path or URL instead.
-
-Redact any sensitive information, such as API keys, passwords, or personally identifiable information.
-
-If the user passed arguments, treat them as a description of what the next session will focus on and tailor the doc accordingly.
+遵循以下五条准则：
+1. **顶部打上精确时间戳与时效声明**：提醒接手的下一个 Agent“以下状态在写入时刻为真，动手前请先核实当前分支、未提交修改、资产状态与任务单最新进展”。
+2. **附带建议加载的技能清单（Suggested Skills）**：明确列出下一个会话起步时应当调用的技能（例如 `shader-lookdev`、`prototype`、`implement` 等）。
+3. **只放上下文指针，绝不全文复读已有文件**：规格书、ADR、`ta-stack.md`、任务单、提交记录里已经写清楚的内容，直接贴路径或引用号，只浓缩那些“只存在于刚才聊天推理中”的取舍背景与已排除死胡同。
+4. **严格脱敏**：抹除一切密钥、服务器凭证与隐私路径信息。
+5. **按下一棒目标定向裁剪**：若用户调用时传入了参数（如 `/handoff 去独立原型目录验证三种草地风场顶点偏移性能`），围绕该目标重点保留所需的参数契约与测试指标。

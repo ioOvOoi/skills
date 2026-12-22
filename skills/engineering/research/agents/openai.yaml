@@ -1,3 +1,3 @@
 interface:
-  display_name: "Research"
-  short_description: "Research from high-trust sources"
+  display_name: "Primary Source Research"
+  short_description: "派发后台子智能体查阅引擎源码、官方文档与图形学论文并沉淀带引用的调研报告"

@@ -1,23 +1,24 @@
 {
-  "name": "mattpocock",
+  "name": "ioovooi",
   "owner": {
-    "name": "Matt Pocock",
-    "url": "https://www.aihero.dev"
+    "name": "ioovooi",
+    "url": "https://github.com/ioovooi/skills"
   },
-  "description": "Matt Pocock's skills for real engineering, as an installable Claude Code plugin.",
+  "description": "Game Technical Art skills for UE5, Godot 4, Houdini, Blender, ComfyUI, Shaders, and Git LFS.",
   "plugins": [
     {
-      "name": "mattpocock-skills",
+      "name": "ioovooi-ta-skills",
       "source": "./",
-      "version": "1.3.2",
-      "description": "Matt Pocock's agent skills for real engineering (grilling, spec/ticket flows, TDD, code review, domain modelling and more).",
+      "version": "1.6.0",
+      "description": "专为游戏技术美术（UE5 / Godot 4 / Houdini / Blender / ComfyUI / Git LFS）定制的 Agent 技能包。",
       "category": "engineering",
       "keywords": [
-        "engineering",
-        "skills",
-        "tdd",
-        "code-review",
-        "grilling"
+        "technical-art",
+        "unreal-engine",
+        "godot",
+        "houdini",
+        "blender",
+        "comfyui"
       ]
     }
   ]

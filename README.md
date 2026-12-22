@@ -1,266 +1,139 @@
-<p>
-  <a href="https://www.aihero.dev/s/skills-newsletter">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://res.cloudinary.com/total-typescript/image/upload/v1777382277/skills-repo-dark_2x.png">
-      <source media="(prefers-color-scheme: light)" srcset="https://res.cloudinary.com/total-typescript/image/upload/v1777382277/skill-repo-light_2x.png">
-      <img alt="Skills" src="https://res.cloudinary.com/total-typescript/image/upload/v1777382277/skill-repo-light_2x.png" width="369">
-    </picture>
-  </a>
-</p>
+# Game Technical Art Skills (`dev` 分支)
 
-# Skills For Real Engineers
+专为**游戏技术美术（Technical Artist）**深度改造的 AI Agent 工程工作流技能集，全面适配你的完整技术美术主力栈：**Unreal Engine 5**、**Godot 4**、**Houdini (VEX / HDA / `hython` / VAT)**、**Blender (`bpy` / Geometry Nodes / 无头批处理)**、**ComfyUI（API 工作流自动化与 PBR 贴图管线）**、**HLSL / gdshader 着色器**以及 **Git + Git LFS 二进制资产版本控制**。
 
-[![skills.sh](https://skills.sh/b/mattpocock/skills)](https://skills.sh/mattpocock/skills)
+原版工作流（前置拷问 → 领域词典 → 规格切片 → 紧反馈实现 → 双轴审查）的骨架与节奏感非常舒服，但原版默认围绕 Web 前后端（JS/TS、React 路由、REST API、Jest Mock、SQL）编写。本 `dev` 分支保留了那套让人上瘾的可控工程节奏，同时把底层假设、代码范例、原型形态、验证接缝和审查坏味道彻底重铸为**游戏制作与技术美术的日常语言**。
 
-My agent skills that I use every day to do real engineering - not vibe coding.
+## 30 秒安装与启用
 
-Developing real applications is hard. Approaches like GSD, BMAD, and Spec-Kit try to help by owning the process. But while doing so, they take away your control and make bugs in the process hard to resolve.
+本地链接模式与插件包模式**二选一**即可（同时装两套会导致技能重复出现）：
 
-These skills are designed to be small, easy to adapt, and composable. They work with any model. They're based on decades of engineering experience. Hack around with them. Make them your own. Enjoy.
-
-If you want to keep up with changes to these skills, and any new ones I create, you can join ~60,000 other devs on my newsletter:
-
-[Sign Up To The Newsletter](https://www.aihero.dev/s/skills-newsletter)
-
-## Installation (30-second setup)
-
-A plugin updates itself. [skills.sh](https://skills.sh/mattpocock/skills) copies editable files into your project, and you update them by hand. Pick one per agent, because installing both gives you every skill twice.
-
-### 1. Get the skills
-
-<details>
-<summary><strong>Claude Code</strong></summary>
+### 推荐：本地克隆 `dev` 分支并软链接（随改随生效）
 
 ```bash
-claude plugin install mattpocock-skills@claude-plugins-official
+git clone -b dev https://github.com/ioovooi/skills.git ~/ta-skills
 ```
 
-Updates itself by default.
+- **Windows (PowerShell，免管理员权限创建目录联接)**:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "$HOME\ta-skills\scripts\link-skills.ps1"
+```
+
+- **macOS / Linux / Git Bash**:
+
+```bash
+bash ~/ta-skills/scripts/link-skills.sh
+```
+
+### 其他 Agent 安装方式
+
+<details>
+<summary><strong>Cursor / Codex / Windsurf / OpenCode (skills.sh)</strong></summary>
+
+```bash
+npx skills@latest add https://github.com/ioovooi/skills/tree/dev -a <agent>
+```
+
+勾选技能时请包含 `setup-ta-skills`。
 
 </details>
 
 <details>
-<summary><strong>Codex</strong></summary>
+<summary><strong>Gemini CLI</strong></summary>
 
 ```bash
-codex plugin marketplace add mattpocock/skills
-codex plugin add mattpocock-skills@mattpocock
+gemini skills install https://github.com/ioovooi/skills.git --path skills/engineering
+gemini skills install https://github.com/ioovooi/skills.git --path skills/productivity
 ```
-
-Updates itself at startup.
 
 </details>
 
-<details>
-<summary><strong>GitHub Copilot</strong> (CLI and VS Code)</summary>
+### 在游戏工程中运行一次 `/setup-ta-skills`
 
-```bash
-copilot plugin marketplace add mattpocock/skills
-copilot plugin install mattpocock-skills@mattpocock
-```
+进入你的 UE5 或 Godot 工程根目录后运行一次 `/setup-ta-skills`，它会自动探测并写入：
 
-Then, once, add to `~/.copilot/settings.json`:
+- **引擎与管线栈 (`docs/agents/ta-stack.md`)**：识别 `.uproject` / `project.godot` / DCC 脚本目录、无头命令行路径、**二进制资产安全红线**（严禁文本篡改 `.uasset`/`.umap`，保护 Godot `uid://` 与 `ext_resource` 映射）以及目标平台帧预算。
+- **任务追踪器 (`docs/agents/issue-tracker.md`)**：支持单人/小团队极简本地 `.scratch/` Markdown 追踪，也支持 GitHub / GitLab / Jira。
+- **领域术语表规范 (`docs/agents/domain.md`)**：统一项目黑话与管线 ADR 决策存储位置。
 
-```json
-{
-  "extraKnownMarketplaces": {
-    "mattpocock": { "source": { "source": "github", "repo": "mattpocock/skills" }, "autoUpdate": true }
-  }
-}
-```
+## 为什么这套技能能治好 AI 做游戏 TA 的四大通病
 
-In VS Code, run **Chat: Install Plugin From Source** and enter `https://github.com/mattpocock/skills`. It updates daily.
+### 1. “写出来的 Shader / 工具根本不是我要的美术手感”
 
-</details>
+直接让 AI 写消融材质、地形混合或资产批处理工具，它往往上来就糊一堆数学节点或死板脚本：没问你是 Forward+ 还是延迟渲染、没问移动端 `half` 精度、没问美术师希望调几个滑条，也没问极端逆光和远景 Mipmap 怎么表现。
 
-<details>
-<summary><strong>Gemini CLI</strong> (manual updates)</summary>
+**解法**：每次动手前先跑 [`/grill-with-docs`](./skills/engineering/grill-with-docs/SKILL.md)（无工程目录时跑 [`/grill-me`](./skills/productivity/grill-me/SKILL.md)）。Agent 会按设计树前沿一轮轮向你发问并给出推荐选项，把渲染路径、性能预算、暴露给美术师的参数语义和 DCC 导出边界全部钉死再动手。
 
-```bash
-gemini skills install https://github.com/mattpocock/skills.git --path skills/engineering
-gemini skills install https://github.com/mattpocock/skills.git --path skills/productivity
-```
+### 2. “项目黑话鸡同鸭讲，母材质、实例、烘焙、代理全混在一起”
 
-Re-run both commands to update.
+游戏团队里一个词往往背着三层意思：“材质”到底指母材质 `M_Master`、材质实例 `MI_` 还是物理表面类型？“烘焙”是指 Lightmap、Houdini VAT 顶点动画纹理，还是 Substance 高模烘低模？
 
-</details>
+**解法**：[`/grill-with-docs`](./skills/engineering/grill-with-docs/SKILL.md) 在对话中会自动驱动 [`/domain-modeling`](./skills/engineering/domain-modeling/SKILL.md)，把统一命名沉淀进根目录 `GLOSSARY.md`，并把高逆转成本的管线取舍（例如“角色染色采用 Custom Primitive Data 而非动态材质实例 MID”、“ORM 通道打包约定”）记入精简的 `docs/adr/`。后续每个会话天然说同一种项目黑话，省 Token 且命名高度一致。
 
-<details>
-<summary><strong>Any other agent, or editable files</strong> (manual updates)</summary>
+### 3. “AI 瞎碰二进制资产、视觉效果硬写假单元测试、遇到渲染闪烁只会瞎猜”
 
-```bash
-npx skills@latest add mattpocock/skills -a <agent>  # cursor, opencode, devin, windsurf, amp, pi; omit -a to choose
-```
+Web 工作流喜欢万物皆写单元测试，但你不可能用 `expect()` 断言一个水面高光“好不好看”；反过来，遇到 GPU NaN 泛光爆炸、大世界坐标抖动或 Cook 崩溃时，没有复现闭环只靠读代码猜原因就是灾难。
 
-When the installer asks which skills to take, include `setup-matt-pocock-skills`. To update, run `npx skills@latest update`, and re-run `add` to pick up new skills.
+**解法**：
+- [`/shader-lookdev`](./skills/engineering/shader-lookdev/SKILL.md) 提供 UE5 (HLSL / `.ush` / Material Graph) 与 Godot 4 (`.gdshader` / `.gdshaderinc`) 的空间变换、精度、静态开关变体控制与通道打包纪律。
+- [`/asset-validation`](./skills/engineering/asset-validation/SKILL.md) 与 [`/tdd`](./skills/engineering/tdd/SKILL.md) 将**可自动化的管线/几何数据/资产门禁**（走无头命令行先红后绿）与**视觉 Lookdev**（走标准校准测试场 Lookdev Gym + 客观指令数/采样数/毫秒预算验收）清晰分层。
+- [`/diagnosing-bugs`](./skills/engineering/diagnosing-bugs/SKILL.md) 强制先建立秒级变红的反馈闭环（固定机位测试关卡直启、Headless 单资产复现、RenderDoc / Unreal Insights / Godot Profiler 基线或假彩色调试输出），未复现最小化前严禁乱改代码。
 
-To install one skill exactly as it was at a commit, pin the installer and use the full SHA:
+### 4. “母材质连成 80 个开关的盘丝洞，批处理逻辑全绑死在编辑器按钮回调里”
 
-```bash
-npx skills@1.10.1 add https://github.com/mattpocock/skills/tree/<full-sha>/skills/engineering/domain-modeling --copy
-```
+AI 写工具极易产出“浅模块”：要么造出一个暴露几十个底层数学乘数、变体爆炸的超级母材质，要么把 300 行资产处理代码直接塞进 `EditorUtilityWidget` 或 Godot `EditorPlugin` 的按钮点击回调里，既没法命令行跑批处理，也没法做自动化测试。
 
-`skills-lock.json` records the commit it came from.
+**解法**：[`/codebase-design`](./skills/engineering/codebase-design/SKILL.md) 贯彻**深模块（Deep Module）**设计（窄美术参数接口 + 深内部实现；纯无头核心管线模块 + 极薄编辑器 UI 适配器），配合 [`/improve-codebase-architecture`](./skills/engineering/improve-codebase-architecture/SKILL.md) 定期生成可视化 HTML 架构体检报告，及时收拢泄漏的接缝。
 
-</details>
+## 技能总览 (Reference)
 
-### 2. Run `/setup-matt-pocock-skills`
+所有技能按触发权限分为两类：**用户主动调用（User-invoked）**仅在你输入 `/技能名` 时运行，负责编排主流程，平时零上下文开销；**模型可自动调用（Model-invoked）**既可手动输入，也可由 Agent 在匹配任务时自动加载。
 
-In your agent, run it once per repo. It will:
+### Engineering（技术美术工程核心）
 
-- Ask you which issue tracker you want to use (GitHub, GitLab, local files, or anything else you describe)
-- Ask you what labels you apply to tickets when you triage them (`/triage` uses labels)
-- Ask you where you want to save any docs we create
+**User-invoked（用户主动调用）**
 
-### 3. Bam - you're ready to go.
+- **[ask-ta](./skills/engineering/ask-ta/SKILL.md)**: 记不清该用哪个技能或怎么衔接上下文时直接问它，TA 全流程导航路由。
+- **[setup-ta-skills](./skills/engineering/setup-ta-skills/SKILL.md)**: 初始化当前游戏/工具仓库的引擎栈（UE5 / Godot 4 / DCC）、二进制资产安全边界、任务追踪器、分诊标签与领域文档结构。每个仓库首次运行一次。
+- **[grill-with-docs](./skills/engineering/grill-with-docs/SKILL.md)**: 面向技术美术方案的深度拷问，对齐渲染路径、帧预算、美术参数与管线边界，同时实时更新 `GLOSSARY.md` 与 `docs/adr/`。
+- **[wayfinder](./skills/engineering/wayfinder/SKILL.md)**: 规划超出单次会话容量的大型技术美术开荒工程（如新渲染管线、PCG 大世界植被体系），在追踪器上建立共享决策地图并逐个击破迷雾。
+- **[to-spec](./skills/engineering/to-spec/SKILL.md)**: 不再重复提问，直接把已讨论清楚的方案合成为技术美术规格书（含引擎渲染约束、性能与变体预算、美术 UX 与验收接缝）并发布到追踪器。
+- **[to-tickets](./skills/engineering/to-tickets/SKILL.md)**: 将规格书或计划拆解为端到端的“曳光弹（Tracer Bullet）”垂直切片任务单（打通 DCC/源数据 → 管线/Shader → 引擎 Gym 验收）及阻塞依赖边。
+- **[implement](./skills/engineering/implement/SKILL.md)**: 按规格书或单张任务单执行开发，遵守二进制资产保护红线，在约定接缝驱动 `/tdd`、`/asset-validation` 与 `/shader-lookdev`，提交后自动跑 `/code-review`。
+- **[implement-spec](./skills/engineering/implement-spec/SKILL.md)**: 在一条集成分支上并发推进整份规格书的任务图（自动规避二进制 `.uasset` 与共享 `.tscn` 并发写冲突），收尾统一执行 `/code-review`。
+- **[improve-codebase-architecture](./skills/engineering/improve-codebase-architecture/SKILL.md)**: 扫描 Shader 库、母材质分层、DCC 脚本与编辑器插件中的浅模块和耦合泄漏，生成可视化 HTML 诊断报告并针对选定项拷问深化。
+- **[triage](./skills/engineering/triage/SKILL.md)**: 驱动美术报障、渲染问题与工具需求的分诊状态机（查重、核对 `.out-of-scope/`、复现验证、生成 Agent Brief）。
+- **[retro](./skills/engineering/retro/SKILL.md)**: 会话后环境复盘，把踩过的坑沉淀为自动化资产校验规则、Shader 编译检查、编码规范或导航指针。
 
-## Why These Skills Exist
+**Model-invoked（模型自动 / 手动皆可调用）**
 
-I built these skills as a way to fix common failure modes I see with Claude Code, Codex, and other coding agents.
+- **[shader-lookdev](./skills/engineering/shader-lookdev/SKILL.md)**: UE5 (HLSL / `.ush` / Material Graph) 与 Godot 4 (`.gdshader` / `.gdshaderinc`) 着色器与材质开发纪律：坐标空间、半精度与大世界坐标 LWC、变体控制、顶点前移、ORM 通道打包与 GPU 复杂度核验。
+- **[dcc-comfy-pipeline](./skills/engineering/dcc-comfy-pipeline/SKILL.md)**: Houdini (`hython` / VEX / HDA / VAT)、Blender (`blender -b` / `bpy.data` 免上下文崩溃批处理)、ComfyUI（`.api.json` 无头驱动、去光影 Albedo / 无缝平铺 / 法线 Y+与Y-手性转换）至双引擎的管线纪律与 Git LFS 防爆仓规范。
+- **[visual-code-comments](./skills/engineering/visual-code-comments/SKILL.md)**: 节点图思维的可视化代码注释纪律：在复杂 Shader、Houdini VEX 与跨工具管线代码顶部嵌入中英文永不错位的“左脊柱信号流程图 + 坐标空间/通道标注 + 正文阶段路标”，并支持对难懂的现成 AI 代码一键无损加装流程图注释。
+- **[visual-feedback](./skills/engineering/visual-feedback/SKILL.md)**: 多模态视觉反馈与 MCP 实时编辑器验证闭环：打通 UE 5.8+ Unreal MCP、Godot MCP、Blender MCP 与无头离屏 2x2 四宫格诊断图（Lit + Unlit Albedo + Normal + Roughness/Wireframe），让 Agent 改完自己看图验效，终结“运行时眼盲”。
+- **[asset-validation](./skills/engineering/asset-validation/SKILL.md)**: 构建与运行涵盖 UE5、Godot 4、Houdini/Blender 导出前拦截、ComfyUI PBR 贴图质检及 Git LFS 预提交检查的全链路自动化资产门禁。
+- **[prototype](./skills/engineering/prototype/SKILL.md)**: 编写抛弃式快速验证原型：支持 **Lookdev 视觉分支**（在隔离测试关卡同屏切换 3 套差异化 Shader/材质/VFX 方案并对比 GPU 耗时）与 **管线逻辑分支**（剥离 Editor UI 的纯数据变换脚本或单文件 HTML 可视化预览器）。
+- **[diagnosing-bugs](./skills/engineering/diagnosing-bugs/SKILL.md)**: 渲染伪影、GPU/CPU 掉帧、导入/Cook 崩溃的六阶段诊断闭环：建立秒级变红反馈环 → 裁剪至最小复现场景/资产 → 可证伪假设 → 带标记插桩/假彩色输出/耗时二分 → 修复与防回归校验 → 清理调试痕迹。
+- **[tdd](./skills/engineering/tdd/SKILL.md)**: 技术美术与管线工具的红绿测试闭环：在约定接缝处对管线脚本、数据转换和校验器做垂直切片测试，同时避免对主观视觉效果硬写自欺欺人的假测试。
+- **[codebase-design](./skills/engineering/codebase-design/SKILL.md)**: 设计深模块（Deep Module）的统一架构语言：窄接口深实现、无头管线核心与编辑器 UI 解耦、DCC 至引擎接缝设计，以及 Design-It-Twice 多方案并行推演。
+- **[domain-modeling](./skills/engineering/domain-modeling/SKILL.md)**: 主动打磨游戏与 TA 领域模型：挑战含糊术语、用极端生产场景做压力测试、实时维护 `GLOSSARY.md` 与 `docs/adr/`。
+- **[code-review](./skills/engineering/code-review/SKILL.md)**: 基于基准提交的双轴并行子智能体审查：**Standards 轴**（项目规范 + TA 坏味道基线：变体爆炸、逐像素浪费、暴露底层管线、Tick 轮询、UI 耦合批处理、硬编码资产路径）与 **Spec 轴**（规格完整度与性能预算核对）。
+- **[pr](./skills/engineering/pr/SKILL.md)**: 技术美术 PR / MR 描述模板：最小直观结构图 + 视口截图/RenderDoc/Profiler 前后对比硬证据 + 单向门/双向门风险（二进制重存、Redirector、UID 爆炸半径）评估。
+- **[research](./skills/engineering/research/SKILL.md)**: 派发后台子智能体针对一手权威资料（Epic/Godot 引擎源码与官方文档、图形 API 规范、SIGGRAPH/GDC 资料、DCC 官方 API）做深度调研，并在仓库内沉淀带引用的 Markdown 报告。
+- **[wizard](./skills/engineering/wizard/SKILL.md)**: 生成交互式终端向导脚本，一步步引导人工完成 Agent 无法代劳的配置（绑定引擎命令行路径、配置 Perforce/LFS 凭证、填写构建机密钥或必须进编辑器 GUI 点击的初始化步骤）。
 
-### #1: The Agent Didn't Do What I Want
+### Productivity（通用设计与协作效率）
 
-> "No-one knows exactly what they want"
->
-> David Thomas & Andrew Hunt, [The Pragmatic Programmer](https://www.amazon.co.uk/Pragmatic-Programmer-Anniversary-Journey-Mastery/dp/B0833F1T3V)
+**User-invoked（用户主动调用）**
 
-**The Problem**. The most common failure mode in software development is misalignment. You think the dev knows what you want. Then you see what they've built - and you realize it didn't understand you at all.
+- **[grill-me](./skills/productivity/grill-me/SKILL.md)**: 无仓库状态下的纯粹设计树拷问（适合前期构思美术风格方案、管线蓝图或技术分享提纲）。
+- **[handoff](./skills/productivity/handoff/SKILL.md)**: 将当前会话压缩为便携交接文档（适合在 DCC 工具仓库、UE/Godot 工程目录、独立原型目录或不同 AI 工具之间无缝接力）。
+- **[teach](./skills/productivity/teach/SKILL.md)**: 将当前目录作为跨会话的状态化私教空间，系统攻克图形学数学、PBR 光学、HLSL/GLSL、UE5 RDG/PCG、Godot RenderingDevice 或 Houdini VEX，产出可打印的精美 HTML 交互讲义与速查表。
+- **[to-questionnaire](./skills/productivity/to-questionnaire/SKILL.md)**: 当关键决策卡在主美、渲染主程或策划脑子里时，针对信息缺口生成一份对方异步填写毫无负担的 Markdown 决策问卷。
+- **[wait-what](./skills/productivity/wait-what/SKILL.md)**: 一旦某条回复没看懂，随时输入它喊停；Agent 会结合你的 `GLOSSARY.md` 词汇用直白清晰的技术大白话重新解释。
 
-This is just the same in the AI age. There is a communication gap between you and the agent. The fix for this is a **grilling session** - getting the agent to ask you detailed questions about what you're building.
+**Model-invoked（模型自动 / 手动皆可调用）**
 
-**The Fix** is to use:
-
-- [`/grill-me`](./skills/productivity/grill-me/SKILL.md) - for non-code uses
-- [`/grill-with-docs`](./skills/engineering/grill-with-docs/SKILL.md) - same as [`/grill-me`](./skills/productivity/grill-me/SKILL.md), but adds more goodies (see below)
-
-These are my most popular skills. They help you align with the agent before you get started, and think deeply about the change you're making. Use them _every_ time you want to make a change.
-
-### #2: The Agent Is Way Too Verbose
-
-> With a ubiquitous language, conversations among developers and expressions of the code are all derived from the same domain model.
->
-> Eric Evans, [Domain-Driven-Design](https://www.amazon.co.uk/Domain-Driven-Design-Tackling-Complexity-Software/dp/0321125215)
-
-**The Problem**: At the start of a project, devs and the people they're building the software for (the domain experts) are usually speaking different languages.
-
-I felt the same tension with my agents. Agents are usually dropped into a project and asked to figure out the jargon as they go. So they use 20 words where 1 will do.
-
-**The Fix** for this is a shared language. It's a document that helps agents decode the jargon used in the project.
-
-<details>
-<summary>
-Example
-</summary>
-
-Here's an example [glossary](https://github.com/mattpocock/course-video-manager/blob/076a5a7a182db0fe1e62971dd7a68bcadf010f1c/CONTEXT.md) (still named `CONTEXT.md` at that pinned commit, from before the skills renamed the convention), from my `course-video-manager` repo. Which one is easier to read?
-
-- **BEFORE**: "There's a problem when a lesson inside a section of a course is made 'real' (i.e. given a spot in the file system)"
-- **AFTER**: "There's a problem with the materialization cascade"
-
-This concision pays off session after session.
-
-</details>
-
-This is built into [`/grill-with-docs`](./skills/engineering/grill-with-docs/SKILL.md). It's a grilling session, but that helps you build a shared language with the AI, and document hard-to-explain decisions in ADR's.
-
-It's hard to explain how powerful this is. It might be the single coolest technique in this repo. Try it, and see.
-
-> [!TIP]
-> A shared language has many other benefits than reducing verbosity:
->
-> - **Variables, functions and files are named consistently**, using the shared language
-> - As a result, the **codebase is easier to navigate** for the agent
-> - The agent also **spends fewer tokens on thinking**, because it has access to a more concise language
-
-### #3: The Code Doesn't Work
-
-> "Always take small, deliberate steps. The rate of feedback is your speed limit. Never take on a task that’s too big."
->
-> David Thomas & Andrew Hunt, [The Pragmatic Programmer](https://www.amazon.co.uk/Pragmatic-Programmer-Anniversary-Journey-Mastery/dp/B0833F1T3V)
-
-**The Problem**: Let's say that you and the agent are aligned on what to build. What happens when the agent _still_ produces crap?
-
-It's time to look at your feedback loops. Without feedback on how the code it produces actually runs, the agent will be flying blind.
-
-**The Fix**: You need the usual tranche of feedback loops: static types, browser access, and automated tests.
-
-For automated tests, a red-green-refactor loop is critical. This is where the agent writes a failing test first, then fixes the test. This helps give the agent a consistent level of feedback that results in far better code.
-
-I've built a **[`/tdd`](./skills/engineering/tdd/SKILL.md) skill** you can slot into any project. It encourages red-green-refactor and gives the agent plenty of guidance on what makes good and bad tests.
-
-For debugging, I've also built a **[`/diagnosing-bugs`](./skills/engineering/diagnosing-bugs/SKILL.md)** skill that wraps best debugging practices into a disciplined loop, gated phase by phase.
-
-### #4: We Built A Ball Of Mud
-
-> "Invest in the design of the system _every day_."
->
-> Kent Beck, [Extreme Programming Explained](https://www.amazon.co.uk/Extreme-Programming-Explained-Embrace-Change/dp/0321278658)
-
-> "The best modules are deep. They allow a lot of functionality to be accessed through a simple interface."
->
-> John Ousterhout, [A Philosophy Of Software Design](https://www.amazon.co.uk/Philosophy-Software-Design-2nd/dp/173210221X)
-
-**The Problem**: Most apps built with agents are complex and hard to change. Because agents can radically speed up coding, they also accelerate software entropy. Codebases get more complex at an unprecedented rate.
-
-**The Fix** for this is a radical new approach to AI-powered development: caring about the design of the code.
-
-This is built in to every layer of these skills:
-
-- [`/to-spec`](./skills/engineering/to-spec/SKILL.md) quizzes you about which modules you're touching before creating a spec
-
-And crucially, [`/improve-codebase-architecture`](./skills/engineering/improve-codebase-architecture/SKILL.md) surveys a codebase for deepening opportunities and hands you the candidates. I recommend running it on your codebase once every few days. It is a survey, not a rescue: on a genuinely old codebase it will find real candidates, but it won't untangle the mud for you.
-
-### Summary
-
-Software engineering fundamentals matter more than ever. These skills are my best effort at condensing these fundamentals into repeatable practices, to help you ship the best apps of your career. Enjoy.
-
-## Reference
-
-These split on one axis: who can invoke them. **User-invoked** skills are reachable only when you type them (e.g. `/grill-me`); their job is to orchestrate. **Model-invoked** skills can be invoked by you _or_ reached for automatically by the agent when the task fits; they hold the reusable discipline. A user-invoked skill may invoke model-invoked skills, but never another user-invoked one.
-
-### Engineering
-
-Skills I use daily for code work.
-
-**User-invoked**
-
-- **[ask-matt](./skills/engineering/ask-matt/SKILL.md)**: Ask which skill or flow fits your situation. A router over the user-invoked skills in this repo.
-- **[grill-with-docs](./skills/engineering/grill-with-docs/SKILL.md)**: Grilling session that also builds your project's domain model, sharpening terminology and updating `GLOSSARY.md` and ADRs inline.
-- **[triage](./skills/engineering/triage/SKILL.md)**: Move issues through a state machine of triage roles.
-- **[improve-codebase-architecture](./skills/engineering/improve-codebase-architecture/SKILL.md)**: Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you pick.
-- **[setup-matt-pocock-skills](./skills/engineering/setup-matt-pocock-skills/SKILL.md)**: Configure this repo for the engineering skills (issue tracker, triage labels, domain doc layout). Run once per repo before using the other engineering skills.
-- **[to-spec](./skills/engineering/to-spec/SKILL.md)**: Turn the current conversation into a spec and publish it to the issue tracker. No interview, just synthesizes what you've already discussed.
-- **[to-tickets](./skills/engineering/to-tickets/SKILL.md)**: Break any plan, spec, or conversation into a set of tracer-bullet tickets, each declaring its blocking edges, written as text in a local file, or as native blocking links on a real tracker.
-- **[implement](./skills/engineering/implement/SKILL.md)**: Build the work described by a spec or set of tickets, driving `/tdd` at pre-agreed seams and closing out with `/code-review` before committing.
-- **[implement-spec](./skills/engineering/implement-spec/SKILL.md)**: Implement a whole spec on one integration branch. Works the tickets as a task graph, running implementer subagents across the ready frontier for maximum concurrency, then closes out with `/code-review`.
-- **[wayfinder](./skills/engineering/wayfinder/SKILL.md)**: Plan a huge chunk of work, more than one agent session can hold, as a shared map of decision tickets on the issue tracker, and resolve them one at a time until the way to the destination is clear.
-- **[retro](./skills/engineering/retro/SKILL.md)**: Suggest improvements to the coding agent's environment (navigation, automated checks, coding standards, steering files, tooling) after a session, most severe first.
-
-**Model-invoked**
-
-- **[prototype](./skills/engineering/prototype/SKILL.md)**: Build a throwaway prototype to answer a design question, either a single shareable HTML file for state/logic questions, or several radically different UI variations toggleable from one route.
-- **[diagnosing-bugs](./skills/engineering/diagnosing-bugs/SKILL.md)**: Disciplined diagnosis loop for hard bugs and performance regressions: build a feedback loop that goes red on this bug → minimise → hypothesise → instrument → fix → regression-test.
-- **[research](./skills/engineering/research/SKILL.md)**: Investigate a question against high-trust primary sources and capture the findings as a cited Markdown file in the repo, run as a background agent.
-- **[tdd](./skills/engineering/tdd/SKILL.md)**: Test-driven development with a red-green-refactor loop. Builds features or fixes bugs one vertical slice at a time.
-- **[domain-modeling](./skills/engineering/domain-modeling/SKILL.md)**: Actively build and sharpen a project's domain model: challenge terms against the glossary, stress-test with edge-case scenarios, and update `GLOSSARY.md` and ADRs inline.
-- **[codebase-design](./skills/engineering/codebase-design/SKILL.md)**: Shared discipline and vocabulary for designing deep modules: a lot of behaviour behind a small interface, placed at a clean seam, testable through that interface.
-- **[code-review](./skills/engineering/code-review/SKILL.md)**: Two-axis review of the diff since a fixed point: **Standards** (does it follow the repo's coding standards, plus a Fowler smell baseline?) and **Spec** (does it faithfully implement the originating issue/spec?), run as parallel sub-agents so neither pollutes the other.
-- **[pr](./skills/engineering/pr/SKILL.md)**: The shape a pull request body should take: a summary as the smallest visual that makes the change clear, before/after evidence that it works, and a merge-danger call (one-way or two-way door, plus blast radius).
-- **[wizard](./skills/engineering/wizard/SKILL.md)**: Generate an interactive bash wizard that walks a human through steps only they can perform: provisioning infrastructure, setting up credentials or CI secrets, walking an unfamiliar third-party dashboard, or running a one-off migration or cutover.
-
-### Productivity
-
-General workflow tools, not code-specific.
-
-**User-invoked**
-
-- **[grill-me](./skills/productivity/grill-me/SKILL.md)**: Get relentlessly interviewed about a plan or design until every branch of the design tree is resolved.
-- **[handoff](./skills/productivity/handoff/SKILL.md)**: Compact the current conversation into a handoff document so another agent can continue the work.
-- **[teach](./skills/productivity/teach/SKILL.md)**: Teach the user a new skill or concept over multiple sessions, using the current directory as a stateful teaching workspace.
-- **[to-questionnaire](./skills/productivity/to-questionnaire/SKILL.md)**: Turn a decision you can't answer alone into a Markdown questionnaire for the one person who can, filled in async, or together over a meeting. It grills you about the send (who it's for, what you need back), not the subject.
-- **[wait-what](./skills/productivity/wait-what/SKILL.md)**: Fire this the moment a message doesn't land. The agent re-pitches it with the context you're missing, in plain English, using your `GLOSSARY.md` vocabulary.
-
-**Model-invoked**
-
-- **[grilling](./skills/productivity/grilling/SKILL.md)**: Interview the user relentlessly about a plan, decision, or idea until every branch of the design tree is resolved. The reusable interview primitive behind `grill-me`, `grill-with-docs`, `triage`, `wayfinder` and `improve-codebase-architecture`.
-- **[writing-for-agents](./skills/productivity/writing-for-agents/SKILL.md)**: Writing documents for agents: skills, AGENTS.md/CLAUDE.md, and any doc an agent reaches by a pointer.
+- **[grilling](./skills/productivity/grilling/SKILL.md)**: 支撑 `grill-me`、`grill-with-docs`、`triage`、`wayfinder` 与 `improve-codebase-architecture` 的底层设计树分轮拷问原语。
+- **[writing-for-agents](./skills/productivity/writing-for-agents/SKILL.md)**: 编写高质量 Agent 文档（`SKILL.md`、`AGENTS.md` / `CLAUDE.md` 与上下文指针）的设计方法论。

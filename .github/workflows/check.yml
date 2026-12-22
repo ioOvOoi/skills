@@ -5,10 +5,11 @@ on:
   push:
     branches:
       - main
+      - dev
 
 jobs:
   frontmatter:
-    name: SKILL.md frontmatter
+    name: SKILL.md frontmatter & plugin version
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -26,3 +27,6 @@ jobs:
 
       - name: Check frontmatter
         run: npm run check-frontmatter
+
+      - name: Check plugin version sync
+        run: npm run check-plugin-version

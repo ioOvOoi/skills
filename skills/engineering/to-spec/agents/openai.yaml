@@ -1,5 +1,5 @@
 interface:
-  display_name: "To Spec"
-  short_description: "Turn a conversation into a spec"
+  display_name: "To TA Spec"
+  short_description: "将讨论完毕的方案合成为含帧预算与验收接缝的技术美术规格书"
 policy:
   allow_implicit_invocation: false

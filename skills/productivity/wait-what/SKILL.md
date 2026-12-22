@@ -1,7 +1,7 @@
 ---
 name: wait-what
-description: "Stop. That last message did not land: re-pitch it."
+description: "停一下，刚才那段话没看懂：结合项目上下文与术语表用直白大白话重新讲清楚。"
 disable-model-invocation: true
 ---
 
-Wait, I don't understand where you've got to here. Re-pitch that: give me a little bit of context, talk in ASD-STE100 Simplified Technical English, and use the ubiquitous language from `GLOSSARY.md` (follow `GLOSSARY-MAP.md` to the right one if the repo has more than one).
+等一下，我没跟上你刚才说的这一段。请停下来重新解释一遍：补上你默认我知道但其实跳过了的前置背景，用最直白、零绕弯的工程大白话（一句一意，避免生僻缩写堆砌），并严格使用本项目 `GLOSSARY.md`（多上下文工程则按 `GLOSSARY-MAP.md` 查找）里约定的标准术语把它讲明白。

@@ -1,37 +1,31 @@
-# Deepening
+# 模块深化策略 (Deepening)
 
-How to deepen a cluster of shallow modules safely, given its dependencies. Assumes the vocabulary in [SKILL.md](SKILL.md): **module**, **interface**, **seam**, **adapter**.
+如何根据外部依赖属性，把一簇散乱耦合的浅模块（如散落的 DCC 导出脚本、绑死 UI 的编辑器按钮逻辑、或碎片化的 `MF_` 材质函数簇）安全合并深化为一个深模块。使用 [SKILL.md](SKILL.md) 中的标准词汇：**Module**、**Interface**、**Seam**、**Adapter**。
 
-## Dependency categories
+## 四类依赖与对应的接缝策略
 
-When assessing a candidate for deepening, classify its dependencies. The category determines how the deepened module is tested across its seam.
+评估深化候选区时，先将它触碰的依赖归入以下四类之一：
 
-### 1. In-process
+### 1. 纯内存 / 纯数学计算（In-process / Pure Shader Math）
 
-Pure computation, in-memory state, no I/O. Always deepenable: merge the modules and test through the new interface directly. No adapter needed.
+几何拓扑运算、命名与正则匹配、UV/Atlas 排布计算、色彩空间与 PBR 纯数学函数（`.ush` / `.gdshaderinc`）。无外部 I/O。
+- **深化方式**：100% 可直接合并深化！收拢为一个窄接口深模块，直接通过接口喂入边界样本测试，无需任何 Adapter。
 
-### 2. Local-substitutable
+### 2. 本地轻量可替代依赖（Local-substitutable）
 
-Dependencies that have local test stand-ins (PGLite for Postgres, in-memory filesystem). Deepenable if the stand-in exists. The deepened module is tested with the stand-in running in the test suite. The seam is internal; no port at the module's external interface.
+本地文件系统读写、JSON / `.tres` / `.import` / `.ini` / glTF 配置文件解析。
+- **深化方式**：无需在外部接口暴露复杂的抽象文件系统端口！测试时直接指向操作系统临时沙盒目录（`$TMPDIR`）里的真实微型样本文件跑通即可，接缝留在模块内部。
 
-### 3. Remote but owned (Ports & Adapters)
+### 3. 重型宿主环境：引擎编辑器 API / DCC 上下文（Ports & Thin Host Adapters）
 
-Your own services across a network boundary (microservices, internal APIs). Define a **port** (interface) at the seam. The deep module owns the logic; the transport is injected as an **adapter**. Tests use an in-memory adapter. Production uses an HTTP/gRPC/queue adapter.
+依赖运行中的 `unreal` Editor Subsystem、Godot `EditorInterface`、Blender `bpy.context` 或 Houdini `hou` 节点上下文。
+- **深化方式**：将**决策与数据变换核心**（深模块）与**宿主读写动作**在接缝处切开。深模块只接收纯数据结构（快照）并返回执行计划（Patch/Plan）；外层配两个极薄 Adapter：一个是运行在引擎/DCC 内的真实宿主 Adapter，另一个是离线测试或命令行 JSON 快照 Adapter。
 
-Recommendation shape: *"Define a port at the seam, implement an HTTP adapter for production and an in-memory adapter for testing, so the logic sits in one deep module even though it's deployed across a network."*
+### 4. 外部系统与版本控制（True External / VCS）
 
-### 4. True external (Mock)
+Perforce (`p4`) 服务器交互、远程资产库 HTTP 接口、云端构建机通知。
+- **深化方式**：通过显式注入的端口（Port）传入深模块，生产环境走真实 P4/网络 Adapter，本地测试注入记录调用意图的轻量 Fake Adapter。
 
-Third-party services (Stripe, Twilio, etc.) you don't control. The deepened module takes the external dependency as an injected port; tests provide a mock adapter.
+## 校验替换原则：替换旧碎测试，而非叠床架屋
 
-## Seam discipline
-
-- **One adapter means a hypothetical seam. Two adapters means a real one.** Don't introduce a port unless at least two adapters are justified (typically production + test). A single-adapter seam is just indirection.
-- **Internal seams vs external seams.** A deep module can have internal seams (private to its implementation, used by its own tests) as well as the external seam at its interface. Don't expose internal seams through the interface just because tests use them.
-
-## Testing strategy: replace, don't layer
-
-- Old unit tests on shallow modules become waste once tests at the deepened module's interface exist; delete them.
-- Write new tests at the deepened module's interface. The **interface is the test surface**.
-- Tests assert on observable outcomes through the interface, not internal state.
-- Tests should survive internal refactors, since they describe behaviour, not implementation. If a test has to change when the implementation changes, it's testing past the interface.
+合并深化完成后，原先针对各个零碎内部透传小函数写的脆弱旧测试即刻作废删除；在深化后的新公共接口上建立精炼的行为测试，让未来内部算法优化不再引发测试雪崩。

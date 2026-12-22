@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup TA Skills"
+  short_description: "初始化游戏/TA工程的引擎栈、资产保护规则与任务追踪配置"
+policy:
+  allow_implicit_invocation: false

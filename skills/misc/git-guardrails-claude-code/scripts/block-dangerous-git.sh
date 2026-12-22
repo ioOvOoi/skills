@@ -13,11 +13,13 @@ DANGEROUS_PATTERNS=(
   "git restore \."
   "push --force"
   "reset --hard"
+  "git lfs prune"
+  "git lfs unlock --force"
 )
 
 for pattern in "${DANGEROUS_PATTERNS[@]}"; do
   if echo "$COMMAND" | grep -qE "$pattern"; then
-    echo "BLOCKED: '$COMMAND' matches dangerous pattern '$pattern'. The user has prevented you from doing this." >&2
+    echo "BLOCKED: '$COMMAND' matches dangerous pattern '$pattern'. Protected binary/LFS assets and remote branches require explicit human execution." >&2
     exit 2
   fi
 done

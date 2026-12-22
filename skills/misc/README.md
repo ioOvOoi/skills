@@ -1,7 +1,5 @@
 # Misc
 
-Tools I keep around but rarely use, not promoted in the plugin.
+低频辅助工具，不随主插件默认分发，按需单独使用。
 
-- **[git-guardrails-claude-code](./git-guardrails-claude-code/SKILL.md)**: Set up Claude Code hooks to block dangerous git commands (push, reset --hard, clean, etc.) before they execute.
-- **[migrate-to-shoehorn](./migrate-to-shoehorn/SKILL.md)**: Migrate test files from `as` type assertions to @total-typescript/shoehorn.
-- **[scaffold-exercises](./scaffold-exercises/SKILL.md)**: Create exercise directory structures with sections, problems, solutions, and explainers.
+- **[git-guardrails-claude-code](./git-guardrails-claude-code/SKILL.md)**: 为 Claude Code 配置危险 Git 操作拦截钩子（阻止强推、硬重置、误清未跟踪资产，保护二进制 `.uasset` 与 Git LFS 工作区）。
