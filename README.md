@@ -6,12 +6,14 @@
 
 ## 30 秒安装与启用
 
-本地链接模式与插件包模式**二选一**即可（同时装两套会导致技能重复出现）：
+本地链接模式、插件包模式与外部技能管理器（如 Magpie Library）**三选一**即可（混装会导致技能重复出现或语义覆盖）。
 
-### 推荐：本地克隆 `dev` 分支并软链接（随改随生效）
+> **重要提醒**：`scripts/link-skills.ps1` 与 `scripts/link-skills.sh` 仅为本仓库维护者自用的 `dev-only` 链接脚本，并非面向普通用户的官方安装器。如果本机已使用 Magpie Library 等外部技能管理器托管上游 `mattpocock/skills` 或其他同名技能，请勿直接运行本地链接脚本覆盖同名目录，避免产生语义分裂。
+
+### 推荐：本地克隆 `dev` 分支并软链接（维护者自用，随改随生效）
 
 ```bash
-git clone -b dev https://github.com/ioovooi/skills.git ~/ta-skills
+git clone -b dev https://github.com/ioOvOoi/skills.git ~/ta-skills
 ```
 
 - **Windows (PowerShell，免管理员权限创建目录联接)**:
@@ -19,6 +21,8 @@ git clone -b dev https://github.com/ioovooi/skills.git ~/ta-skills
 ```powershell
 powershell -ExecutionPolicy Bypass -File "$HOME\ta-skills\scripts\link-skills.ps1"
 ```
+
+默认链接到 `~/.claude/skills` 与 `~/.agents/skills`。如需额外链接到 Antigravity 或 Pi，可显式传入 `-IncludeAgy` 或 `-IncludePi`。目标目录已存在且为真实目录，或是指向仓库外部的联接时，脚本默认打印警告并跳过，仅在显式传入 `-Force` 时才会先备份原目录（`.bak-<时间戳>`）再重建联接。
 
 - **macOS / Linux / Git Bash**:
 
@@ -32,7 +36,7 @@ bash ~/ta-skills/scripts/link-skills.sh
 <summary><strong>Cursor / Codex / Windsurf / OpenCode (skills.sh)</strong></summary>
 
 ```bash
-npx skills@latest add https://github.com/ioovooi/skills/tree/dev -a <agent>
+npx skills@latest add https://github.com/ioOvOoi/skills/tree/dev -a <agent>
 ```
 
 勾选技能时请包含 `setup-ta-skills`。
@@ -42,9 +46,19 @@ npx skills@latest add https://github.com/ioovooi/skills/tree/dev -a <agent>
 <details>
 <summary><strong>Gemini CLI</strong></summary>
 
+`gemini skills install` 默认拉取仓库默认分支 `main`。在 `dev` 分支合入 `main` 前，请勿直接对远端 URL 执行该命令，否则安装到的是未包含 TA 改造的原版技能。合入 `main` 后可运行：
+
 ```bash
-gemini skills install https://github.com/ioovooi/skills.git --path skills/engineering
-gemini skills install https://github.com/ioovooi/skills.git --path skills/productivity
+gemini skills install https://github.com/ioOvOoi/skills.git --path skills/engineering
+gemini skills install https://github.com/ioOvOoi/skills.git --path skills/productivity
+```
+
+合入前如需试用 `dev` 分支，请先克隆本地 `dev` 分支再从本地目录安装：
+
+```bash
+git clone -b dev https://github.com/ioOvOoi/skills.git ~/ta-skills
+gemini skills install ~/ta-skills/skills/engineering
+gemini skills install ~/ta-skills/skills/productivity
 ```
 
 </details>
@@ -137,3 +151,11 @@ AI 写工具极易产出“浅模块”：要么造出一个暴露几十个底�
 
 - **[grilling](./skills/productivity/grilling/SKILL.md)**: 支撑 `grill-me`、`grill-with-docs`、`triage`、`wayfinder` 与 `improve-codebase-architecture` 的底层设计树分轮拷问原语。
 - **[writing-for-agents](./skills/productivity/writing-for-agents/SKILL.md)**: 编写高质量 Agent 文档（`SKILL.md`、`AGENTS.md` / `CLAUDE.md` 与上下文指针）的设计方法论。
+
+## 致谢与上游来源（Credits & License）
+
+本仓库（`ioOvOoi/skills`，`dev` 分支）基于原作者 **Matt Pocock** 开源的 [`mattpocock/skills`](https://github.com/mattpocock/skills)（基线版本 `1.3.2`，提交 `6634aff`）改造扩展，沿用上游 **MIT 许可**（详见 [LICENSE](./LICENSE)）。
+
+- **保留的核心工作流骨架**：延续上游的拷问定界（`grilling` / `grill-me` / `grill-with-docs`）、领域建模（`domain-modeling`）、规格与切片（`to-spec` / `to-tickets`）、紧反馈执行与并发集成（`implement` / `implement-spec`）、双轴审查（`code-review`）、故障诊断（`diagnosing-bugs`）、分诊状态机（`triage`）、大型规划（`wayfinder`）、深模块设计（`codebase-design` / `improve-codebase-architecture`）、调研（`research`）、复盘（`retro`）及协作效率工具（`handoff` / `teach` / `to-questionnaire` / `wait-what` / `writing-for-agents`）。
+- **重命名与适配**：将原路由器 `ask-matt` 与仓库初始化技能 `setup-matt-pocock-skills` 重铸为面向技术美术的 `ask-ta` 与 `setup-ta-skills`，并将原型（`prototype`）、测试驱动（`tdd`）、双轴审查（`code-review`）、PR 模板（`pr`）等技能的范例与检查清单改写为 UE5 / Godot 4 / DCC / Git LFS 语境。
+- **新增 TA 专属技能**：新增 `shader-lookdev`、`asset-validation`、`dcc-comfy-pipeline`、`visual-feedback` 与 `visual-code-comments` 五项核心技能，补齐着色器开发、全链路资产门禁、Houdini/Blender/ComfyUI 跨软件管线、MCP 实时与多模态四宫格视觉自检以及节点图式代码流程图注释。

@@ -31,7 +31,7 @@ capture() {
 
 # --- edit below ---------------------------------------------------------
 
-step "Open the app at http://localhost:3000 and sign in."
+step "Launch the target app, editor, or test scene and navigate to the repro state."
 
 capture ERRORED "Click the 'Export' button. Did it throw an error? (y/n)"
 

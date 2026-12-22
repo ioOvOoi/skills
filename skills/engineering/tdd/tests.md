@@ -14,12 +14,12 @@ def test_orm_texture_with_srgb_enabled_is_flagged_as_error():
         width=2048,
         height=2048,
         srgb=True,
-        compression="TC_Default",
+        compression="TC_Masks",
     )
     issues = validate_texture(meta)
-    assert len(issues) == 1
-    assert issues[0].rule_id == "TEX-SRGB-ORM"
-    assert issues[0].severity == "ERROR"
+    orm_srgb = [i for i in issues if i.rule_id == "TEX-SRGB-ORM"]
+    assert len(orm_srgb) == 1
+    assert orm_srgb[0].severity == "ERROR"
 ```
 
 ### Godot 4 Headless / GDScript 几何与资源管线示例

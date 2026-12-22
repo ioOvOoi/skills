@@ -1,3 +1,5 @@
+> **历史归档备注（TA `dev` 分支）**：本决策沿自上游 `mattpocock/skills`。文中 `ask-matt` 对应现名 `ask-ta`；本分支已在上游基线外新增 5 个 TA 专项技能，常规新技能提案仍遵循精简原则。
+
 # New skill proposals and contributions
 
 This repo does not take proposals or contributions for new skills, including ones that arrive with a ready branch or a fork.

@@ -1,0 +1,60 @@
+# ==============================================================================
+# Game Technical Art .gitignore Baseline
+# 涵盖 UE5 / Godot 4 / Houdini / Blender / ComfyUI 临时缓存、大模型权重与本地调试产物
+# 重要提醒：切勿忽略 *.import、*.uasset、*.umap、*.blend、*.hip*、*.hda*、
+#           *.tscn、*.tres、*.gdshader* 等项目真源（二进制资产改由 .gitattributes 走 Git LFS）。
+# ==============================================================================
+
+# --- Unreal Engine 5 构建输出与本地缓存 ---
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Build/Windows/
+*.VC.db
+*.VC.VC.opendb
+*.sln
+.vs/
+
+# --- Godot 4 编辑器与导入缓存 (注意：保留 *.import 与 project.godot) ---
+.godot/
+.mono/
+
+# --- Houdini 自动备份与临时缓存 ---
+backup/
+*.hip*.bak
+
+# --- Blender 自动备份文件 ---
+*.blend1
+*.blend2
+*.blend@
+
+# --- ComfyUI 临时输出与大模型权重 (严禁入库或塞入 Git LFS) ---
+ComfyUI/output/
+ComfyUI/temp/
+workflows/comfyui/output/
+*.safetensors
+*.ckpt
+*.pth
+*.onnx
+
+# --- 本地凭据与个人编辑器配置 ---
+.env
+.env.*
+!.env.example
+*.local.json
+.vscode/
+.idea/
+
+# --- 调试抓帧、录屏与临时导出产物 (避免全局忽略 *.png 误伤正式贴图真源) ---
+Captures/
+captures/
+recordings/
+tmp_captures/
+*.ta_verify.png
+*.blender_verify.png
+
+# --- 系统临时文件 ---
+.DS_Store
+Thumbs.db
+Desktop.ini

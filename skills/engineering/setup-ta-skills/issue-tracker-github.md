@@ -4,7 +4,7 @@
 
 ## 操作约定
 
-- **创建 Issue**: `gh issue create --title "..." --body "..."`（多行正文使用 heredoc 传入）。
+- **创建 Issue**: `gh issue create --title "..." --body "..."`；多行正文推荐使用 `--body-file <path>`（Windows PowerShell 7 推荐先写入临时 UTF-8 文件如 `$env:TEMP\issue-body.md` 再传入；POSIX Bash 可使用 heredoc 或 `--body-file`）。
 - **读取 Issue**: `gh issue view <number> --json number,title,body,labels,comments`。
 - **列出 Issue**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'`，配合 `--label` 过滤。
 - **关联父子 Issue (Sub-issues)**: `gh issue create --parent <parent> ...` 或 `gh issue edit <parent> --add-sub-issue <child>`（`gh` 2.94+）。若未启用 Sub-issues，在子单正文首行写 `Part of #<parent>`。
@@ -12,7 +12,7 @@
 - **查询未关闭阻塞数**: `gh api repos/<owner>/<repo>/issues/<n> --jq .issue_dependencies_summary.blocked_by`（返回 `0` 表示可立即开工）。
 - **评论 / 打标 / 关单**: `gh issue comment <number> --body "..."`、`gh issue edit <number> --add-label "..."` / `--remove-label "..."`，关单前先发评论再执行 `gh issue close <number>`。
 
-仓库目标自动从当前克隆目录的 `git remote -v` 推断。**安全检查**：在会话首次创建 Issue 前，必须运行 `gh repo view --json nameWithOwner` 确认目标是你自己的业务仓库，严禁误发到技能模板上游仓库（如 `mattpocock/skills` 或 `ioovooi/skills` 技能仓本身，除非你当前正在维护技能仓）。
+仓库目标自动从当前克隆目录的 `git remote -v` 推断。**安全检查**：在会话首次创建 Issue 前，必须运行 `gh repo view --json nameWithOwner` 确认目标是你自己的业务仓库，严禁误发到技能模板上游仓库（如 `mattpocock/skills` 或 `ioOvOoi/skills` 技能仓本身，除非你当前正在维护技能仓）。
 
 ## PR 作为分诊入口
 

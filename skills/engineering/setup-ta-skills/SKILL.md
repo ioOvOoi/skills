@@ -1,6 +1,6 @@
 ---
 name: setup-ta-skills
-description: "初始化游戏或技术美术仓库配置：自动识别 UE5 / Godot 4 / Houdini / Blender / ComfyUI 工具栈、检查 Git + Git LFS (.gitattributes / .gitignore) 资产防爆仓规范、配置任务追踪器与 GLOSARRY 领域文档。每个工程首次使用前运行一次。"
+description: "初始化游戏或技术美术仓库配置：自动识别 UE5 / Godot 4 / Houdini / Blender / ComfyUI 工具栈、检查 Git + Git LFS (.gitattributes / .gitignore) 资产防爆仓规范、配置任务追踪器与 GLOSSARY 领域文档。每个工程首次使用前运行一次。"
 disable-model-invocation: true
 ---
 
@@ -27,11 +27,11 @@ disable-model-invocation: true
   - **Houdini**：查找 `*.hip*`、`*.hda*`、`vex/`、`otls/` 目录及本机 `hython` 命令。
   - **Blender**：查找 `*.blend`、Blender Python 插件/导出脚本及本机 `blender` 命令。
   - **ComfyUI**：查找仓库内的工作流 JSON 目录（区分 UI JSON 与 API JSON）、桥接脚本，以及环境变量 `COMFYUI_URL` 或本地 `127.0.0.1:8188` 配置引用。
-  - **MCP 实时桥接探测**：检查 `.mcp.json`、`~/.claude/settings.json`、`~/.claude.json`、`.cursor/mcp.json` 或引擎插件列表（如 UE 5.8+ `UnrealMCP`、`addons/godot_ai_bridge`、`godot-mcp`、`blender-mcp`），记录哪些实时编辑器桥接已就绪。
+  - **MCP 实时桥接探测**：检查 `.mcp.json`、`~/.claude/settings.json`、`~/.claude.json`、`.cursor/mcp.json`、Pi（`~/.pi/agent/mcp.json`）、Antigravity（`~/.gemini/config/mcp_config.json`）、Codex（`~/.codex/config.toml`）或引擎插件列表（如 UE 5.8+ `UnrealMCP`、`addons/godot_ai_bridge`、`godot-mcp`、`blender-mcp`、`bread` RenderDoc Bread MCP、`renderforge`），记录哪些实时编辑器桥接已就绪。注：Windows 下 `UnrealEditor-Cmd`、`blender`、`hython` 常不在 `PATH`，需检查常见安装目录或请用户指定绝对路径；UE 5.7 无官方 `Unreal MCP`（需 5.8+），回退到第二梯队无头抓图或 `bread` / `renderforge`。
   - **Lookdev Gym**：查找含 `Gym`、`Lookdev`、`Calibration` 字样的测试关卡/场景。
 - **Git + Git LFS 专项体检**：
   - 检查 `git remote -v`、`git lfs version`、`.gitattributes` 与 `.gitignore`；
-  - 对照本技能自带的 [gitattributes-ta.template](./gitattributes-ta.template)，检查当前仓库用到的二进制资产后缀（`.uasset`, `.umap`, `.blend`, `.hip*`, `.hda*`, `.fbx`, `.glb`, `.exr`, `.hdr`, `.png`, `.tga`）是否已正确纳入 `filter=lfs`，以及 `.gitignore` 是否已拦截 `*.safetensors`、`*.ckpt`、`*.blend1`、`backup/`、`Intermediate/`、`Saved/`、`.godot/`！
+  - 对照本技能自带的 [gitattributes-ta.template](./gitattributes-ta.template) 与 [gitignore-ta.template](./gitignore-ta.template)，检查当前仓库用到的二进制资产后缀（`.uasset`, `.umap`, `.blend`, `.hip*`, `.hda*`, `.fbx`, `.glb`, `.exr`, `.hdr`, `.png`, `.tga`）是否已正确纳入 `filter=lfs`，以及 `.gitignore` 是否已拦截 `*.safetensors`、`*.ckpt`、`*.blend1`、`backup/`、`Binaries/`、`Intermediate/`、`Saved/`、`DerivedDataCache/`、`.godot/` 等缓存和临时产物（并确认未误忽略 `*.import`、`*.uasset` 等真源）！
 - **既有引导与领域文件**：检查 `CLAUDE.md` / `AGENTS.md`、`GLOSSARY.md` / `GLOSSARY-MAP.md`、`docs/adr/`、`docs/agents/`、`.scratch/` 及是否安装了 `triage` 技能。
 
 ### 2. 汇报体检结果并分段确认
@@ -39,14 +39,14 @@ disable-model-invocation: true
 先简明汇报探测到的引擎/DCC/ComfyUI 组合以及 **Git LFS 体检结论**（若发现漏配 `.gitattributes` 或 `.gitignore` 缺大模型/临时文件防爆仓规则，直接主动提议一键补齐！）。随后按顺序确认：
 
 - **分段 A：技术美术全栈配置与 Git LFS 护栏 (`ta-stack.md` + `.gitattributes`/`.gitignore` 补齐)**：展示推断出的引擎/DCC/ComfyUI 路径、Lookdev Gym 路径、默认帧预算以及建议增补的 Git LFS 追踪规则，请用户确认或微调。
-- **分段 B：任务追踪器 (`issue-tracker.md`)**：个人/小团队优先推荐轻量的 **Local Markdown (`.scratch/`)** 或 **GitHub Issues (`gh`)**（亦支持 GitLab `glab` 或自定义追踪器）。
+- **分段 B：任务追踪器 (`issue-tracker.md`)**：个人/小团队优先推荐轻量的 Local Markdown（[issue-tracker-local.md](./issue-tracker-local.md)）或 GitHub Issues（[issue-tracker-github.md](./issue-tracker-github.md)），亦提供 GitLab Issues（[issue-tracker-gitlab.md](./issue-tracker-gitlab.md)）；无内置 Jira 模板（使用 Jira 的团队可参照上述模板自建）。
 - **分段 C：分诊标签**（仅当安装了 `triage` 时询问是否沿用默认五标签）。
 - **分段 D：领域文档布局**（默认单上下文根目录 `GLOSSARY.md` + `docs/adr/`；仅当仓库跨独立 DCC 插件子仓与引擎子仓且界限分明时询问是否启用 `GLOSSARY-MAP.md`）。
 
 ### 3. 预览确认并落盘
 
 - 若 `CLAUDE.md` 存在则编辑 `CLAUDE.md`，否则若 `AGENTS.md` 存在则编辑 `AGENTS.md`（均不存在则询问用户创建哪一个），原地更新 `## Agent skills` 极简导航指针块（指向 `docs/agents/ta-stack.md`、`issue-tracker.md`、`domain.md` 及可选的 `triage-labels.md`）。
-- 基于本目录模板写出 `docs/agents/*.md`；若用户同意补齐 Git LFS 规则，参考 [gitattributes-ta.template](./gitattributes-ta.template) 合并更新 `.gitattributes` 与 `.gitignore`（保留用户已有自定义规则，绝不粗暴覆盖）。
+- 基于本目录模板写出 `docs/agents/*.md`；若用户同意补齐 Git LFS 与忽略规则，参考 [gitattributes-ta.template](./gitattributes-ta.template) 与 [gitignore-ta.template](./gitignore-ta.template) 合并更新 `.gitattributes` 与 `.gitignore`（保留用户已有自定义规则，绝不粗暴覆盖）。
 
 ### 4. 完成提示
 

@@ -1,22 +1,103 @@
 ---
 name: git-guardrails-claude-code
-description: "为 Claude Code 配置 PreToolUse 安全钩子，在危险 Git 命令（git push, reset --hard, clean -fd, checkout ., branch -D 等）执行前自动拦截，防止误毁未提交的二进制美术资产（.uasset/.umap/贴图）或强推污染远端 LFS 仓库。"
+description: 为 Claude Code 安装 PreToolUse Bash Hook，在执行前拦截危险的 Git 与 Git LFS 命令（push、reset --hard、clean、branch -D、lfs prune、lfs unlock --force/-f 等）。
 ---
 
-# Setup Git Guardrails (游戏工程 Git 安全护栏)
+# 配置 Git 安全护栏（Claude Code）
 
-游戏工程包含大量无法靠记事本找回的二进制美术资产与未入库测试资源。一旦 AI Agent 擅自执行 `git clean -fd`、`git reset --hard` 或 `git checkout .`，本地刚调好还没保存提交的贴图、模型与场景就会瞬间灰飞烟灭。
+为 Claude Code 配置 `PreToolUse` Hook，在执行前拦截高危 Git 与 Git LFS 命令。
 
-本技能配置一个 `PreToolUse` 拦截钩子，在以下破坏性命令执行前直接阻断并向 Agent 返回越权警告：
-- `git push`（含 `--force`，确保推送远端特别是大体积 LFS 推送永远由你本人把关）
+> **适用范围与前提限制**：本方案**仅覆盖 Claude Code 的 `Bash` 工具**，且脚本**依赖 `jq`**（Windows Git Bash 若未安装 `jq`，脚本会向 stderr 输出警告并放行 `exit 0`，避免静默失效）。PowerShell 工具（`pwsh` / `powershell`）不会经过 Claude Code 的 `Bash` matcher，如需拦截 PowerShell 中的危险命令，请改用共享 Hook 或 `cc-safety-net` 等跨 Shell 护栏。
+
+## 拦截清单
+
+- `git push`（所有变体，含 `--force`）
 - `git reset --hard`
 - `git clean -f` / `git clean -fd`
 - `git branch -D`
 - `git checkout .` / `git restore .`
+- `git lfs prune`（**放行只读的 `--dry-run`**）
+- `git lfs unlock --force` / `git lfs unlock -f`（任意参数顺序）
 
-## 配置步骤
+命中拦截后，Claude 会看到拦截原因与返回码 `2`，提示受保护的远程分支或二进制/LFS 资产须由人类显式执行。
 
-1. **确认生效范围**：询问用户是仅针对**当前游戏工程**（`.claude/settings.json`）还是**本机所有工程全局生效**（`~/.claude/settings.json`，强烈推荐全局开启）。
-2. **复制拦截脚本**：将本技能自带的 [scripts/block-dangerous-git.sh](scripts/block-dangerous-git.sh) 复制到对应目录的 `hooks/block-dangerous-git.sh` 并赋予可执行权限 `chmod +x`。
-3. **合并写入 `settings.json`**：在 `hooks.PreToolUse` 数组中合入 `Bash` 匹配钩子（切勿覆盖用户原有的其他配置）。
-4. **定制与自检**：询问用户是否还想额外封禁其他高危命令（如 `git lfs prune` 或 `p4 revert`），随后运行管道模拟输入验证返回码为 `2` 且打印 `BLOCKED` 提示。
+## 安装步骤
+
+### 1. 确认作用范围
+
+询问用户：仅对**当前项目**生效（`.claude/settings.json`），还是对**所有项目**全局生效（`~/.claude/settings.json`）？
+
+### 2. 复制 Hook 脚本
+
+内置脚本位于：[scripts/block-dangerous-git.sh](scripts/block-dangerous-git.sh)
+
+按作用范围复制到目标位置（保持 LF 换行）：
+
+- **项目级**：`.claude/hooks/block-dangerous-git.sh`
+- **全局级**：`~/.claude/hooks/block-dangerous-git.sh`
+
+执行 `chmod +x` 赋予可执行权限。
+
+### 3. 在 settings.json 中注册 Hook
+
+添加到对应的配置文件：
+
+**项目级**（`.claude/settings.json`）：
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block-dangerous-git.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+**全局级**（`~/.claude/settings.json`）：
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/block-dangerous-git.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+若 `settings.json` 已存在，将 Hook 合并进现有的 `hooks.PreToolUse` 数组，不要覆盖其他配置。
+
+### 4. 按需增删规则
+
+询问用户是否还要按团队规范补充或移除其他拦截模式（例如额外的受保护分支或工具命令），按确认结果编辑已复制的脚本。
+
+### 5. 自检验证
+
+运行以下快速测试：
+
+```bash
+echo '{"tool_input":{"command":"git push origin main"}}' | <path-to-script>
+echo '{"tool_input":{"command":"git lfs unlock a.uasset --force"}}' | <path-to-script>
+echo '{"tool_input":{"command":"git lfs unlock -f a.uasset"}}' | <path-to-script>
+echo '{"tool_input":{"command":"git lfs prune"}}' | <path-to-script>
+echo '{"tool_input":{"command":"git lfs prune --dry-run"}}' | <path-to-script>
+```
+
+前四条应返回退出码 `2` 并在 stderr 打印 `BLOCKED` 信息；最后一条 `--dry-run` 应返回退出码 `0` 放行。

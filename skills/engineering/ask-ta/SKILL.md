@@ -22,6 +22,7 @@ disable-model-invocation: true
 
 绝大多数核心日常需求（新建一套分层环境母材质、开发一个 DCC 导出+引擎自动装配插件、搭建一套角色受击特效管线）沿此主线推进：
 
+0. **先查成熟实现**：设计前先查阅官方源码、示例与成熟开源实现（按需调用 `/research` 后台调研，核对版本、许可与适用性）。
 1. **`/grill-with-docs`（工程内深度拷问）**：按设计树前沿分轮问透渲染路径、硬件帧预算、风格锚点、美术师暴露参数手感和极端边界，同时实时沉淀 `GLOSSARY.md` 与 `docs/adr/`。（无工程目录空手构思时改用 **`/grill-me`**。）
 2. **可选支线：拿不准视觉手感或算法表现时先跑 `/prototype`**：
    - 若需跨目录建立隔离环境，用 **`/handoff`** 导出上下文；
@@ -29,7 +30,7 @@ disable-model-invocation: true
    - 胜出结论带回主线，原型留存在 `prototype/<name>` 分支备查。
 3. **收敛与构建（单次会话 vs 跨多会话）**：
    - **单次会话装得下** -> 直接在当前窗口运行 **`/implement`**（保留完整拷问记忆）。
-   - **跨多会话中等规模** -> 运行 **`/to-spec`** 合成为含帧预算与验收接缝的技术美术规格书，再跑 **`/to-tickets`** 拆为端到端“曳光弹”垂直切片单；随后每单跑 **`/implement`**（单间 `/clear`），或对纯代码/文本模块跑 **`/implement-spec`** 并发集成（内置 Git LFS 二进制锁互斥保护）。
+   - **跨多会话中等规模** -> 运行 **`/to-spec`** 合成为含帧预算与验收接缝的技术美术规格书，再跑 **`/to-tickets`** 拆为端到端“曳光弹”垂直切片单；随后每单跑 **`/implement`**（每单之间 `/clear`），或对纯代码/文本模块跑 **`/implement-spec`** 并发集成（编排层串行化触碰同一二进制资产的任务单）。
    - 构建全程自动激活 **`/shader-lookdev`**、**`/dcc-comfy-pipeline`**、**`/tdd`**、**`/asset-validation`** 与 **`/visual-feedback`**（多模态抓图自检），提交后自动运行 **`/code-review`** 双轴并行审查，发 PR 时套用 **`/pr`** 模板。
 4. **`/retro`（会话环境复盘）**：收工清空前跑一次，把刚踩过的坑固化为自动校验规则或导航指针。
 
@@ -48,5 +49,5 @@ disable-model-invocation: true
 ## 底层自动护航纪律与独立工具箱
 
 - **自动护航（Model-invoked）**：`/shader-lookdev`（UE5/Godot 着色器与代码桥接）、`/dcc-comfy-pipeline`（Houdini/Blender/ComfyUI 深度联动与 AI 3D 清洗门禁）、`/visual-code-comments`（节点图思维的代码内嵌左脊柱流程图注释，亦可直接点名给难懂的旧代码加装流程图）、`/visual-feedback`（MCP 实时控制与多模态四宫格抓图自检）、`/asset-validation`（全链路资产与 Git LFS 防爆仓门禁）、`/codebase-design`（深模块设计）、`/domain-modeling`（术语与 ADR）、`/tdd`、`/code-review`、`/pr`。
-- **独立工具箱**：`/research`（一手源码与论文后台调研）、`/to-questionnaire`（向主美/主程发异步决策问卷）、`/wizard`（生成本机环境/MCP/密钥配置交互式终端向导）、`/teach`（多会话图形学/VEX/引擎私教）、`/wait-what`（大白话重讲）。
+- **独立工具箱**：`/research`（一手源码与论文后台调研）、`/grilling`（方案与设计压力测试拷问）、`/writing-for-agents`（编写或优化 `AGENTS.md` / `CLAUDE.md` / Skill 文档）、`/to-questionnaire`（向主美/主程发异步决策问卷）、`/wizard`（生成本机环境/MCP/密钥配置交互式终端向导）、`/teach`（多会话图形学/VEX/引擎私教）、`/wait-what`（大白话重讲）。
 - **首次入场**：新工程先跑一次 **`/setup-ta-skills`** 自动探测引擎、DCC、ComfyUI、MCP 连接状态与 Git LFS 规则。

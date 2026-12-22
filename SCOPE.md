@@ -1,6 +1,6 @@
 # Scope
 
-This repo is the set of skills I use every day. It is curated: ideas are welcome, and each one is judged against the bar below. Issues are for tracking changes to the skills. Questions and discussion go to [GitHub Discussions](https://github.com/mattpocock/skills/discussions).
+This repo (`ioOvOoi/skills`, `dev` branch) is a game Technical Art fork based on [mattpocock/skills](https://github.com/mattpocock/skills) (MIT). Upstream discussions live at [mattpocock/skills Discussions](https://github.com/mattpocock/skills/discussions); TA-specific issues go to [ioOvOoi/skills Issues](https://github.com/ioOvOoi/skills/issues).
 
 ## The bar
 

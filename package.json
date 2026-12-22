@@ -1,11 +1,11 @@
 {
   "name": "ioovooi-ta-skills",
-  "version": "1.6.0",
+  "version": "1.4.0",
   "private": true,
-  "description": "Game Technical Artist (UE5 / Godot 4 / Houdini / Blender / ComfyUI / Shaders / Git LFS) agent workflow skills",
+  "description": "Game Technical Artist (UE5 / Godot 4 / Houdini / Blender / ComfyUI / Shaders / Git LFS) agent workflow skills, based on Matt Pocock's skills (MIT)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ioovooi/skills"
+    "url": "https://github.com/ioOvOoi/skills"
   },
   "license": "MIT",
   "scripts": {
@@ -19,6 +19,9 @@
     "@changesets/changelog-github": "^0.7.0",
     "@changesets/cli": "^2.30.0",
     "yaml": "^2.9.1"
+  },
+  "_notes": {
+    "check-repo": "scripts/check-repo.py requires Python 3 and PyYAML (pip install pyyaml). On Windows, run 'python scripts/check-repo.py' if python3 is unavailable."
   },
   "packageManager": "npm@10.9.4"
 }

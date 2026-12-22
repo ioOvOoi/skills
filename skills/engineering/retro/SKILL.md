@@ -14,10 +14,28 @@ disable-model-invocation: true
 2. 回顾用户指定的会话记录（未指定则回顾当前会话刚刚经历的全部曲折、返工、报错与耗时查找）。
 3. 从以下七个技术美术高价值维度排查改进候选点：
    - **导航效率（Navigation）**：Agent 是否花了大量轮次才找对母材质头文件（`.ush`/`.gdshaderinc`）、测试场路径或 DCC 导出入口？一行写在 `AGENTS.md` / `CLAUDE.md` 或 `docs/agents/ta-stack.md` 里的**导航指针**能否直接省掉这通乱翻？
-   - **自动化门禁与校验（Automated checks & Asset Validation）**：本次是否犯了本可由机器秒级拦住的机械错误（如 `.gdshader` 语法/类型不匹配、贴图忘关 sRGB、路径大小写拼错、Python 脚本缺类型检查、未配置 pre-commit / 无头检查）？**记住铁律：凡是能写成确定性校验脚本（参考 `asset-validation` 或 linter）拦住的机械规则，一律优先补自动化检查，绝不只写一句软绵绵的文档口号！**
+   - **自动化门禁与校验（Automated checks & Asset Validation）**：先读取仓库现有的检查命令、构建脚本（如 `package.json` / `pyproject.toml` / 引擎构建脚本的 `lint`、`check`、`test` 入口）与 CI 工作流，避免重复造轮子，把“已存在但未接线或静默损坏的检查”当作独立发现。**若仓库没有任何门禁（既无 pre-commit hook 也无 CI 任务运行 lint/类型检查/测试/资产校验），这件事本身就是一条独立发现**，不能视作中性默认。凡是本次踩到的机械错误（如 `.gdshader` 语法/类型不匹配、贴图忘关 sRGB、路径大小写拼错、Python 脚本缺类型检查），一律优先补确定性校验脚本（参考 `asset-validation` 或 linter）拦住，绝不只写一句软绵绵的文档口号！
    - **审查规范（`CODING_STANDARDS.md`）**：对于没法靠死板脚本判定的**审美与架构裁量准则**（如母材质暴露参数的命名风格、何时允许用宏分支、自定义编辑器面板交互习惯），是否需要补充进供 `code-review` 读取的 `CODING_STANDARDS.md`？
    - **引导文件瘦身（`AGENTS.md` / `CLAUDE.md` 膨胀度）**：每次对话都强行塞进上下文的全局引导文件是否塞满了本该下沉到 `CODING_STANDARDS.md` 或独立子文档里的细节？
    - **工具调用经济性（Tool economy）**：是否反复全量扫描了几万个 `.uasset`/`.import` 文件，本该封装一个基于 AssetRegistry 或文件列表缓存的轻量查询命令？
    - **无效废话清理（No-ops）**：现有引导文件里是否有根本不改变模型行为的空洞套话？删掉整句。
    - **信息可及性（Information access）**：Agent 是否因为拿不到引擎编译日志、Shader 预处理展开结果或性能统计输出而盲猜？能否配置日志落盘或无头命令行参数打通视野？
 4. 按**问题严重度与回报率从高到低**向用户列出改进建议清单，经用户点头后协助落盘。
+
+## 参考依据
+
+### 实现 Agent vs 审查 Agent 分工
+
+所有开发工作都经过两个阶段：实现与审查。
+
+- **实现 Agent 上下文压力最高**：它要同时负责探索工程、编写代码与调试失败。
+- **审查 Agent 上下文压力最低**：它只看 diff，不需要重新探索工程，通常也不需要写代码或调试。
+
+因此，真正需要人工裁量的编码规范应当放进供审查阶段读取的 `CODING_STANDARDS.md`，由审查 Agent 负责把关，而不是全部塞进每次会话都会加载的 `AGENTS.md` / `CLAUDE.md`。
+
+### 关键文件职责
+
+- **`CLAUDE.md` / `AGENTS.md`**：每次启动都会强行注入每个 Agent 的上下文窗口，必须极度克制，通常只放指向其他文档的**导航指针**。
+- **`CODING_STANDARDS.md`**：在审查阶段读取，而非实现阶段读取。一旦超过 1,000 行，应拆分子文档并在 `CODING_STANDARDS.md` 中改用**导航指针**指向对应 `docs/` 目录。
+- **Docs**：作为按需引用的参考文档，写新文档前先检查是否已有可复用文档。
+- **Skills**：适合放置按需加载的规范（仅描述进入上下文）或用户手动触发的命令，写作准则参考 `writing-for-agents`。

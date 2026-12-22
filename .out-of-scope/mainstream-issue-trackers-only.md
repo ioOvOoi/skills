@@ -1,3 +1,5 @@
+> **历史归档备注（TA `dev` 分支）**：本决策沿自上游 `mattpocock/skills`。文中 `setup-matt-pocock-skills` 对应现名 `setup-ta-skills`（`skills/engineering/setup-ta-skills/`）。
+
 # Issue tracker integrations: GitHub, GitLab and local markdown only
 
 `setup-matt-pocock-skills` offers first-class support for exactly three issue trackers, one per seed template in `skills/engineering/setup-matt-pocock-skills/`:

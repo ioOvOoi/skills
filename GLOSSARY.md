@@ -1,4 +1,4 @@
-# Game TA Skills (ioovooi/skills)
+# Game TA Skills (ioOvOoi/skills)
 
 一套面向游戏技术美术（Unreal Engine 5、Godot 4、Shader 视觉开发、DCC 至引擎资产管线及编辑器工具链）的 AI Agent 工程技能集，通过 `/setup-ta-skills` 生成的仓库配置消费项目上下文。
 

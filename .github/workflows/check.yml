@@ -30,3 +30,14 @@ jobs:
 
       - name: Check plugin version sync
         run: npm run check-plugin-version
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install pyyaml
+
+      - name: Run repository integrity check
+        run: python3 scripts/check-repo.py

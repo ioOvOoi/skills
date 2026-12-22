@@ -1,16 +1,16 @@
 {
   "name": "ioovooi",
   "owner": {
-    "name": "ioovooi",
-    "url": "https://github.com/ioovooi/skills"
+    "name": "ioOvOoi",
+    "url": "https://github.com/ioOvOoi/skills"
   },
-  "description": "Game Technical Art skills for UE5, Godot 4, Houdini, Blender, ComfyUI, Shaders, and Git LFS.",
+  "description": "Game Technical Art skills for UE5, Godot 4, Houdini, Blender, ComfyUI, Shaders, and Git LFS, based on Matt Pocock's skills (MIT).",
   "plugins": [
     {
       "name": "ioovooi-ta-skills",
       "source": "./",
-      "version": "1.6.0",
-      "description": "专为游戏技术美术（UE5 / Godot 4 / Houdini / Blender / ComfyUI / Git LFS）定制的 Agent 技能包。",
+      "version": "1.4.0",
+      "description": "专为游戏技术美术（UE5 / Godot 4 / Houdini / Blender / ComfyUI / Git LFS）定制的 Agent 技能包，based on Matt Pocock's skills (MIT)。",
       "category": "engineering",
       "keywords": [
         "technical-art",

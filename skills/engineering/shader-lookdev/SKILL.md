@@ -1,6 +1,6 @@
 ---
 name: shader-lookdev
-description: "UE5 (HLSL, .ush/.usf, Material Graph) 与 Godot 4 (.gdshader, .gdshaderinc, Compositor) 着色器开发、母材质接口设计与 GPU 性能优化纪律。当用户编写、修改、审查或优化 Shader、材质节点架构、后处理、程序化纹理或视觉特效材质时自动启用。"
+description: "UE5 (HLSL, .ush/.usf, Material Graph) 与 Godot 4 (.gdshader, .gdshaderinc, Compositor[Godot 4.3+ CompositorEffect 主要运行 GLSL Compute Shader / RenderingDevice，而非 .gdshader]) 着色器开发、母材质接口设计与 GPU 性能优化纪律。当用户编写、修改、审查或优化 Shader、材质节点架构、后处理、程序化纹理或视觉特效材质时自动启用。"
 ---
 
 # Shader & Lookdev (着色器与材质开发纪律)
@@ -42,19 +42,19 @@ description: "UE5 (HLSL, .ush/.usf, Material Graph) 与 Godot 4 (.gdshader, .gds
 - `normalize(v)` 当输入向量可能为零（如零强度切线偏移、重合点差值）时必须加安全保护：`v / max(length(v), 1e-5)` 或先判长。
 - `acos()` / `asin()` 输入必须 `clamp(x, -1.0, 1.0)`（浮点误差算出 `1.00001` 会直接吐出 `NaN`）。
 - 除法分母必须有下界保护 `max(denom, 1e-5)`。
-- 核查大世界坐标（远离原点 10km+ 时的 UV 与噪声精度）以及移动端 `half`（上限 `65504`，精度约 3 位有效十进制）溢出问题：时间累加量 `TIME` 传入三角函数前先做 `mod(TIME, ...)` 或 `frac()` 周期折叠！
+- 核查大世界坐标（远离原点 10km+ 时的 UV 与噪声精度）以及移动端 `half`（上限 `65504`，精度约 3 位有效十进制）溢出问题：时间累加量 `TIME` 传入三角函数前先做周期折叠（GLSL/Godot 4 用 `mod(TIME, ...)` / `fract()`，HLSL/UE5 用 `fmod(Time, ...)` / `frac()`）！
 
 ### 5. 标准校准场（Lookdev Gym）与性能量化交付
 
 给出 Shader 代码或节点装配方案时，必须同步给出**如何验收它没有翻车**：
 
 1. **多光照校准检查**：不仅要在正午阳光下看，必须验证**纯漫反射阴天（无直射光看 Albedo 能量是否过曝/死黑）**、**强逆光掠射角（看 Fresnel 与粗糙度边缘是否漏光）**以及**运动镜头下 TAA/TSR 是否产生拖影鬼影（需不需要输出正确的 Previous Frame World Position Offset / Motion Vectors）**。
-2. **量化开销指标**：交代预期的贴图采样器数量（Texture Samplers）、主要开销所在阶段（Vertex vs BasePass Pixel vs ShadowDepthPass），以及在 UE（Material Stats / `F8` Shader Complexity 视图 / `stat gpu`）或 Godot（Visual Profiler 帧阶段耗时）中的核对方法。
+2. **量化开销指标**：交代预期的贴图采样器数量（Texture Samplers）、主要开销所在阶段（Vertex vs BasePass Pixel vs ShadowDepthPass），以及在 UE（Material Stats / `Alt + 8` Shader Complexity 视图（或控制台 `viewmode shadercomplexity`） / `stat gpu`）或 Godot（Visual Profiler 帧阶段耗时）中的核对方法。
 
 ### 6. 实时编译与多模态视觉自检联动
 
-完成 `.gdshader`、`.ush` 或材质生成脚本后，主动协同 `visual-feedback` 技能：若已连接引擎 MCP 或具备无头抓图条件，先验证零编译报错，再通过 **2x2 四宫格诊断图（Lit 掠射光 + Unlit Albedo + Normal + Roughness）** 亲自确认无黑块、无绿通道法线反相、无误开 sRGB 油腻感后再交付。
+完成 `.gdshader`、`.ush` 或材质生成脚本后，主动调用 Skill 工具加载 "visual-feedback"：若已连接引擎 MCP 或具备无头抓图条件，先验证零编译报错，再通过 **2x2 四宫格诊断图（Lit 掠射光 + Unlit Albedo + Normal + Roughness）** 亲自确认无黑块、无绿通道法线反相、无误开 sRGB 油腻感后再交付。
 
 ### 7. 内嵌信号与空间流程图注释
 
-编写超过一个阶段的 `.gdshader`、`.gdshaderinc` 或 `.ush`/`.hlsl` 文件时，协同遵循 `visual-code-comments` 技能：在文件或核心函数顶部附上**左脊柱开放式信号流图**，明确标出 `Vertex -> Fragment -> Light` 跨阶段插值量、坐标空间转换（如 `View -> World`）以及贴图 `RGBA` 通道拆包约定，让人类一眼看穿连线拓扑。
+编写超过一个阶段的 `.gdshader`、`.gdshaderinc` 或 `.ush`/`.hlsl` 文件时，调用 Skill 工具加载 "visual-code-comments"：在文件或核心函数顶部附上**左脊柱开放式信号流图**，明确标出 `Vertex -> Fragment -> Light` 跨阶段插值量、坐标空间转换（如 `View -> World`）以及贴图 `RGBA` 通道拆包约定，让人类一眼看穿连线拓扑。

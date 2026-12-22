@@ -48,7 +48,7 @@
 防止不同 AI 会话画风漂移或拿主角预算做远景碎石：
 
 - **项目美术风格基调**: `{{e.g. 写实次世代 PBR / 风格化手绘 PBR / 三渲二卡通 Cel-Shading}}`
-- **ComfyUI 风格锚点（若使用）**: `{{e.g. 固定基础大模型 + Style LoRA 权重 0.8 + 电介质 Albedo 明度 35~235 sRGB}}`
+- **ComfyUI 风格锚点（若使用）**: `{{e.g. 固定基础大模型 + Style LoRA 权重 0.8 + 电介质 Albedo 明度 30~240 sRGB}}`
 - **分级资产预算参考**:
   - **Hero（主角 / 核心近景特写）**: `{{e.g. 贴图 <= 2K~4K BC7，允许独立细节法线，AI 3D 禁用直出必走人工拓扑}}`
   - **Midground Prop（中景常规交互物件）**: `{{e.g. 贴图 <= 1K~2K ORM 打包，LOD0~LOD2，材质零新增 Static Switch}}`

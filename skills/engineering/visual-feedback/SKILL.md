@@ -15,7 +15,7 @@ description: "多模态视觉反馈与 MCP 实时编辑器验证闭环（UE 5.8+
 
 ### 第一梯队：使用已连接的 MCP 实时桥接（Live Editor MCP）
 
-先检查当前环境是否提供了可用的 MCP 工具（如 `unreal-mcp`、`godot-mcp`、`blender-mcp`）：
+先检查当前环境是否提供了可用的 MCP 工具（如 `unreal-mcp`、`godot-mcp`、`blender-mcp`，以及用于渲染帧抓图与像素排查的 RenderDoc Bread MCP `bread` / `renderforge`）：
 - 若已连接：遵循**先读后写、小步可逆**原则，实时触发编译/刷新，直接读取编辑器控制台日志（零报错容忍），并抓取视口截图读取自检。
 - 若发现实验性 MCP 接口报错或引擎未启动：不要死磕阻塞，立即无缝降级到第二梯队。
 

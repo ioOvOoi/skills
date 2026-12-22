@@ -1,3 +1,5 @@
+> **历史归档备注（TA `dev` 分支）**：本决策沿自上游 `mattpocock/skills`。当前 TA 插件包名为 `ioovooi-ta-skills`，文中 `/mattpocock-skills:*` 命名空间对应 `/ioovooi-ta-skills:*`。
+
 # Renaming skills to dodge harness built-in commands
 
 Skill names are not changed because a harness ships a built-in command or skill with the same name (`/prototype`, `/research`, `/code-review`, and so on). Requests to rename a skill, or add an alias, to avoid a collision are out of scope.

@@ -18,7 +18,7 @@
 2. **无缝平铺（Seamless Tiling）**：
    - 地表/建筑平铺材质必须在采样器/VAE 层启用 Circular Padding（无缝卷积）或经过拼缝消除 Pass，落盘前通过偏移 `0.5 UV`（Offset Half-Wrap）校验十字接缝像素梯度无跳变。
 3. **法线贴图绿通道手性（Y+ OpenGL vs Y- DirectX）**：
-   - 从高度图或法线估算模型（如 Marigold / Lotus / NormalBAE / DeepBump）产出的法线图，必须明确手性：发往 **Godot 4 / Blender** 保持 **OpenGL (+Y / Green Up)**；发往 **Unreal Engine 5** 必须翻转绿通道 `G = 1.0 - G` 转为 **DirectX (-Y / Green Down)**（或在导入脚本显式勾选 `bFlipGreenChannel`），绝不靠肉眼猜凹凸反没反！
+   - 从高度图或法线估算模型（如 Marigold / Lotus / NormalBAE / DeepBump）产出的法线图，必须明确手性：发往 **Godot 4 / Blender** 保持 **OpenGL (+Y / Green Up)**；发往 **Unreal Engine 5** 必须翻转绿通道 `G = 1.0 - G` 转为 **DirectX (-Y / Green Down)**（或在导入脚本显式设置 UE Python API 属性 `flip_green_channel = True`，对应编辑器 UI 的 Flip Green Channel / C++ `bFlipGreenChannel`），绝不靠肉眼猜凹凸反没反！
 4. **通道打包与线性色彩空间（Linear Data & Bit Depth）**：
    - 合成 `ORM`（`R=AO, G=Roughness, B=Metallic`）以及导出高度/位移图（Height/Displacement 强烈建议 **16-bit PNG / EXR**，8-bit 高度图做视差或置换必出阶梯断层！）时，必须保持 1.0 Gamma 线性输出，绝不叠加 sRGB 曲线。
 5. **固定种子与溯源元数据（Deterministic Seed & Provenance）**：
@@ -43,8 +43,8 @@
 ### 闭环 B：图像/多视图转 3D（Pixal3D / TRELLIS.2 / Hunyuan3D）-> Houdini / Blender 强制清洗门禁
 
 本地开源权重模型（如 **Hunyuan3D**、像素对齐 PBR 3D 模型 **Pixal3D**、**TRELLIS.2**）输出的原始 `.glb` 网格虽然自带初版 PBR 贴图，但存在高密度三角面乱序、UV 碎片化、硬边折角伪影等通病：
-- **严明适用红线**：AI 3D 直出仅限用于**前期白模占位（Greybox Blockout）、中远景静态散件（Background Set-Dressing）与概念推演**；**严禁**将未经重拓扑的 AI 网格直接用于需要骨骼蒙皮变形的角色（Deforming Characters）或需要精确尺寸咬合的机械构件！
+- **严明适用红线**：AI 3D 直出仅限用于**前期白模占位（Greybox Blockout）、中远景静态散件（Background Set-Dressing）与概念推演**；**严禁**将未经重拓扑的 AI 网格直接用于需要骨骼蒙皮变形的角色（Deforming Characters）或需要精确尺寸咬合的机械构件！若项目 `AGENTS.md` / `docs/agents/ta-stack.md` 禁止程序化或 AI 造物替代人工 DCC 建模，必须以项目规则为准。
 - **进引擎前必过 Houdini / Blender 自动化清洗流水线**：
-  1. **网格重构与减面**：送入 **Houdini (`hython`)** 执行 VDB 体素重构/孔洞缝合 + `QuadRemesh` / `PolyReduce` 分级生成 LOD0~LOD2，或送入 **Blender (`blender -b`)** 执行流形清理、底部轴心居中贴地（Bottom-Center Pivot）与碰撞简模（UCX_ / Convex Collision）自动包裹；
+  1. **网格重构与减面**：送入 **Houdini (`hython`)** 执行 VDB 体素重构/孔洞缝合 + `QuadRemesh` / `PolyReduce` 分级生成 LOD0~LOD2，或送入 **Blender (`blender -b`)** 执行流形清理、底部轴心居中贴地（Bottom-Center Pivot）与碰撞简模自动包裹（UE5 使用 `UCX_` 等前缀；Godot 4 glTF 2.0 使用 `-col` / `-colonly` / `-convcol` / `-convcolonly` 后缀）；
   2. **干净 UV 重展与高模向低模重烘焙**：对清洗后的干净低模重新打包高利用率 UV，将 AI 原始网格上的 BaseColor / Normal / AO 烘焙迁移到干净 UV 上并打包为线性 `ORM`；
-  3. **门禁放行**：通过 `/asset-validation` 与 `/visual-feedback` 四宫格检查无破面黑斑后，方可写入正式引擎目录。
+  3. **门禁放行**：调用 Skill 工具加载 "asset-validation" 与 "visual-feedback" 完成四宫格检查确认无破面黑斑后，方可写入正式引擎目录。

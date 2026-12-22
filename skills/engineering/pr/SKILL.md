@@ -59,7 +59,48 @@ flowchart LR
     Validator -->|"Pass"| Importer["UE Material Instance Builder"]
 ```
 
-- **插件 / Shader 库文件重构** -> 用浅层目录树或 `diff` 块展示职责与接口变化。
+- **插件 / Shader 库文件重构** -> 用浅层目录树或 `diff` 块展示职责与接口变化。当周围结构已存在、重点是“改了什么”时，按主题挑选最紧凑的 `diff` 模板：
+
+  - **文件树 `diff`**：
+
+  ```diff
+   addons/ta_pipeline/
+   ├── validators/
+  +│   └── orm_srgb.py       # 拦截误开 sRGB 的 ORM 贴图
+   ├── exporters/
+  -└── importer.py
+  +└── importer/
+  +    ├── manifest.py
+  +    └── material_builder.py
+  ```
+
+  - **调用树 `diff`**：
+
+  ```diff
+   export_asset
+     collect_metadata
+       read_texture_flags
+  +    validate_orm_srgb
+       write_manifest
+  -  import_into_engine
+  +  import_into_engine
+  +    apply_material_preset
+  ```
+
+  - **状态 / 控制流 `diff`**：
+
+  ```diff
+   on_reimport(asset)
+  -  rebuild_material_instance(asset)
+  +  if manifest_unchanged(asset)
+  +    return cached_result
+  +  rebuild_material_instance(asset)
+  +  invalidate_thumbnail_cache(asset)
+  ```
+
+- **何时展示完整目标块而非片段**：当大部分内容都是新建、省略上下文会隐藏归属关系或执行顺序，或评审者需要可直接复制的目标形态时，展示完整代码块而非 `diff` 片段。
+
+每张图紧贴它所支撑的简短说明，只保留回答当前评审问题必需的调用、文件、参数、状态与接缝；选一两种最清晰的即可，不要全部堆上。
 
 ### 2. Evidence（证据等级：同机位视觉 + Profiler 数据为王）
 

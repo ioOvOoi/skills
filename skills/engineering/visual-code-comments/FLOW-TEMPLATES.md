@@ -13,7 +13,7 @@
 // [Shader Flow] 岩壁积雪与潮湿混合 (Rock Snow & Wetness Blend)
 //
 //   [Vertex 阶段]
-//     MODEL_NORMAL ──(MODEL_NORMAL_MATRIX)──> v_world_up [World Y, -1..1]
+//     NORMAL ──(normalize(MODEL_NORMAL_MATRIX * NORMAL).y)──> v_world_up [World Y, -1..1]
 //                                                  │
 //   ==================== varying 插值过界 ====================
 //                                                  ▼
@@ -49,7 +49,7 @@
 
 ## 模板 3：Blender / Houdini / UE Python / ComfyUI 跨工具管线流（`.py` / `.gd`）
 
-用来讲清楚多步骤批处理脚本的状态跳转、异常拦截出口（`sys.exit(1)`）与落盘产物：
+用来讲清楚多步骤批处理脚本的状态跳转、异常拦截出口（未捕获异常配合 `--python-exit-code 1`）与落盘产物：
 
 ```python
 # =============================================================================
@@ -58,7 +58,7 @@
 #   raw_ai.glb
 #     │
 #     ├─> [1. 流形清理 & 底部轴心归零 (bpy.data / bmesh)]
-#     │       └── (顶点数 == 0 或非流形破损严重) ──> [ERROR: sys.exit(1)]
+#     │       └── (顶点数 == 0 或非流形破损严重) ──> [ERROR: raise RuntimeError + --python-exit-code 1]
 #     │
 #     ├─> [2. 低模减面 + 重展干净 UV0]
 #     │

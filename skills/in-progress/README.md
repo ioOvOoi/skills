@@ -5,7 +5,7 @@
 单独安装某个实验技能：
 
 ```bash
-npx skills@latest add ioovooi/skills#dev --skill=<name>
+npx skills@latest add ioOvOoi/skills#dev --skill=<name>
 ```
 
 - **[loop-me](./loop-me/SKILL.md)**: 在当前目录作为状态化工作区，跨多个会话将模糊工作流打磨为可执行的规格书。用户主动调用。

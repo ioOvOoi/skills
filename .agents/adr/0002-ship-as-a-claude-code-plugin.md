@@ -1,3 +1,5 @@
+> **历史归档备注（TA `dev` 分支）**：本 ADR 沿自上游 `mattpocock/skills`，记录插件发布决策背景；当前 TA 分支包名为 `ioovooi-ta-skills`（见 `.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json`）。
+
 # Ship the skill set as a native Claude Code plugin; defer a native Codex plugin
 
 These skills have always been installable via [skills.sh](https://skills.sh/mattpocock/skills) (`npx skills add mattpocock/skills`), which copies editable skill files into a user's project across Claude Code, Codex, and other Agent-Skills-standard harnesses. A recurring request is a **plug-and-play** distribution: subscribe to the set as a read-only, always-current bundle you don't edit, rather than a fork you own. That is exactly what native plugin systems provide.
@@ -50,4 +52,4 @@ On Codex 0.161.0, the `@mattpocock` marketplace install loads the promoted model
 
 `@mattpocock` is now the lead route on Codex, Copilot and VS Code, at the cost of a one-time opt-in on Copilot. Claude Code stays on `claude-plugins-official`, as in the 2026-08-05 update, because it auto-updates by default and needs no `marketplace add`.
 
-The version invariant above now applies to every managed route. `npm run version` already keeps it by running `scripts/sync-plugin-version.mjs`. `marketplace.json` has no `version` field, so it can't drift.
+The version invariant above now applies to every managed route. `npm run version` already keeps it by running `scripts/sync-plugin-version.mjs`, which updates and checks both `.claude-plugin/plugin.json` (`version`) and `.claude-plugin/marketplace.json` (`plugins[0].version`) against `package.json`. `scripts/check-repo.py` verifies the same invariant.

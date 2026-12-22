@@ -17,11 +17,15 @@
 *.vex text eol=lf
 *.py text eol=lf
 *.json text eol=lf
+*.usda text eol=lf
+*.gltf text eol=lf
 *.ini text eol=lf
 *.uproject text eol=lf
 *.uplugin text eol=lf
 
-# --- 不可合并的核心工程二进制资产 (Git LFS + Lockable 文件锁建议) ---
+# --- 不可合并的核心工程二进制资产 (Git LFS) ---
+# 注意：lockable 会将检出文件置为只读（编辑前需 git lfs lock）；
+# 单人仓库或高频跑自动化批处理脚本的仓库，建议去掉末尾的 lockable（设为可选）。
 *.uasset filter=lfs diff=lfs merge=lfs -text lockable
 *.umap filter=lfs diff=lfs merge=lfs -text lockable
 *.blend filter=lfs diff=lfs merge=lfs -text lockable
@@ -35,10 +39,11 @@
 # --- 导出的 3D 模型、几何缓存与贴图媒体资产 (Git LFS) ---
 *.fbx filter=lfs diff=lfs merge=lfs -text
 *.glb filter=lfs diff=lfs merge=lfs -text
+# 注意：以下 *.bin 匹配较宽泛；若仓库含非 glTF 的小型二进制配置，请改为限定目录（如 assets/**/*.bin）
 *.bin filter=lfs diff=lfs merge=lfs -text
 *.usd filter=lfs diff=lfs merge=lfs -text
 *.usdc filter=lfs diff=lfs merge=lfs -text
-*.usz filter=lfs diff=lfs merge=lfs -text
+*.usdz filter=lfs diff=lfs merge=lfs -text
 *.abc filter=lfs diff=lfs merge=lfs -text
 *.bgeo filter=lfs diff=lfs merge=lfs -text
 *.bgeo.sc filter=lfs diff=lfs merge=lfs -text

@@ -1,19 +1,34 @@
-# RESOURCES.md 格式规范
+# RESOURCES.md 格式
 
-只收录高可信一手资料与高水准技术社区，每条必附一行说明“涵盖什么、遇到什么问题时翻它”，定期剔除过时水文。
+`RESOURCES.md` 是本主题精选的可信资料清单。课程讲解所用的知识必须出自这里，而不是凭参数记忆猜测；实践智慧来自下面列出的高信誉社区。
+
+## 结构
 
 ```md
-# {主题} 权威资料库
+# {主题} 资料清单
 
-## Knowledge（一手文档、源码与经典文献）
+## Knowledge（知识来源）
 
-- [Godot 4 Shading Language Official Reference](https://docs.godotengine.org/en/stable/tutorials/shaders/shader_reference/shading_language.html)
-  官方着色语言语法、内置变量空间说明与渲染模式全表。核对内置矩阵空间时必查。
-- [SIGGRAPH Course: Physically Based Shading in Theory and Practice](https://blog.selfshadow.com/publications/)
-  工业界 PBR 微表面模型、能量守恒与材质分层一手讲义。
+- [Book: _Real-Time Rendering_ (4th ed.) by Akenine-Möller et al.](https://example.com)
+  实时图形学与 PBR 基础经典教材。用于查阅：BRDF、法线分布函数、能量守恒与阴影算法。
+- [Docs: Godot Shading Language Reference](https://example.com)
+  官方着色语言文档。用于查阅：`.gdshader` 内建变量、空间变换与 Forward+ 渲染提示。
 
-## Wisdom（高信噪比交流社区）
+## Wisdom（社区与实践智慧）
 
-- [Real-Time VFX Community](https://realtimevfx.com/)
-  全球游戏特效与技术美术实战拆解社区，适合观摩生产级贴图打包与粒子技巧。
+- [Forum: Polycount / 引擎官方图形论坛](https://example.com)
+  讨论质量高、重实机效果与管线经验。用于：材质 Lookdev 评议、跨平台性能瓶颈排障。
+- Offline: 本地 TA / 图形学读书会或技术沙龙
+  用于：作品评审与面对面实战交流。
 ```
+
+（注：上述 `https://example.com` 仅作格式占位，写入真实清单时只能填入本次会话实际打开核验过的 URL。）
+
+## 规则
+
+- **只收高信誉资料。** 优先一手资料、公认专家、同行评审文献与管理严格的社区。披着教学外衣的营销文一律剔除。
+- **每条必填一行注解。** 裸链接过三个月就没法用，必须写明它覆盖什么、何时翻阅。
+- **按 Knowledge / Wisdom 分组。** 与 [SKILL.md](./SKILL.md) 的教学理念保持一致；资料只出现在其中一组完全正常。
+- **显式暴露缺口（`## Gaps`）。** 如果使命需要的某个领域暂时没有好资料，专门开一个 `## Gaps` 区块列清缺什么，以此驱动后续检索。
+- **无情剪枝。** 被证明错误、肤浅或偏离使命的资料直接删掉，不要埋在清单里。五份锋利的一手资料远胜三十份平庸链接。
+- **记录社区偏好。** 如果用户明确表示不想加入社区，记在此处，免得后续会话反复推荐。

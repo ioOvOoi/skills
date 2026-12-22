@@ -32,13 +32,51 @@ disable-model-invocation: true
 2. **Migrate（分批迁移）**：按目录或生态区拆成若干迁移批处理任务单（依赖 Expand 单），用自动化脚本批量刷新资产并跑 `asset-validation` 核验；
 3. **Contract（收缩清理）**：待所有批次全部完成后，最后一张单（被所有 Migrate 单阻塞）安全移除旧兼容分支。
 
+若连单个 Migrate 批次也无法单独保持 CI 或资产校验全绿，保留同一套 Expand -> Migrate -> Contract 顺序，改为让各批次共享同一条集成分支，并由所有 Migrate 单共同阻塞最后一张集成与总验收单（仅在该单承诺全绿）。
+
 ### 3. 向用户展示拆单草案并微调
 
 按编号列出每张任务单的 **标题**、**前置阻塞单（Blocked by）** 与 **端到端可验收交付物**，请用户确认粒度是否合适、依赖边是否精简准确、有无需要合并或再拆分的单，迭代至用户拍板。
 
 ### 4. 发布到任务追踪器
 
-- **本地 `.scratch/` 模式**：在 `.scratch/<feature-slug>/issues/<NN>-<slug>.md` 下按依赖顺序（无阻塞单在前）**每张单独立生成一个文件**，状态设为 `ready-for-agent`。
-- **GitHub / GitLab 等在线追踪器**：按依赖顺序逐单创建，优先挂载为父规格单的子单（Sub-issue）并写入原生 `blocked-by` 依赖边，打上 `ready-for-agent` 标签。
+- **本地 `.scratch/` 模式**：在 `.scratch/<feature-slug>/issues/<NN>-<slug>.md` 下按依赖顺序（无阻塞单在前）**每张单独立生成一个文件**（严禁合并进单个大文件），状态设为 `ready-for-agent`，使用下方 `<local-ticket-template>` 模板。
+- **GitHub / GitLab 等在线追踪器**：按依赖顺序逐单创建，优先挂载为父规格单的子单（Sub-issue）并写入原生 `blocked-by` 依赖边，打上 `ready-for-agent` 标签，使用下方 `<issue-template>` 模板。当追踪器已设置原生 `blocked-by` 边时，**省略**正文里的 `Blocked by` 段落，避免与原生边重复。
 
-注意：不要关闭或篡改父规格单；描述中聚焦行为契约、参数/预算要求与验收判据，避免写死极易过期的行号。
+<local-ticket-template>
+
+# <NN>: <Ticket title>
+
+**What to build:** 从使用者或管线下游视角描述本单打通的端到端行为，而不是按层罗列实现步骤。
+
+**Blocked by:** 阻塞本单的前置任务单编号与标题，或写 `None (can start immediately)`。
+
+**Status:** ready-for-agent
+
+- [ ] 验收标准 1
+- [ ] 验收标准 2
+
+</local-ticket-template>
+
+<issue-template>
+
+## Parent (optional)
+
+父规格单标题及其追踪器引用编号。
+
+## What to build
+
+从使用者或管线下游视角描述本单打通的端到端行为，而不是按层罗列实现步骤。
+
+## Acceptance criteria
+
+- [ ] 验收标准 1
+- [ ] 验收标准 2
+
+## Blocked by
+
+- 列出所有阻塞本单的前置任务单引用，或写 `None (can start immediately)`。当已通过平台设置原生 `blocked-by` 依赖边时，省略整个 `Blocked by` 段落。
+
+</issue-template>
+
+注意：不要关闭或篡改父规格单；描述中聚焦行为契约、参数/预算要求与验收判据，避免写死极易过期的具体文件路径、行号或代码片段。例外：若前期 `/prototype` 原型产出的核心片段（状态机、着色公式、schema 或数据结构形态）比纯文字更精确，仅将最浓缩的决策部分内联到对应决策处并简短注明源自原型（不要贴完整演示脚本）。

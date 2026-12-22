@@ -28,8 +28,8 @@
 
 ## 本地链接与校验
 
-- **Windows (PowerShell)**: 运行 `./scripts/link-skills.ps1`，通过免管理员权限的 Directory Junction 将主用技能链接到 `~/.claude/skills` 与 `~/.agents/skills`。
+- **Windows (PowerShell)**: 运行 `./scripts/link-skills.ps1`（`dev-only` 维护脚本，默认跳过冲突目录，传入 `-Force` 才备份后重链，可选 `-IncludeAgy` / `-IncludePi`），通过免管理员权限的 Directory Junction 将主用技能链接到 `~/.claude/skills` 与 `~/.agents/skills`。
 - **macOS / Linux / Git Bash**: 运行 `./scripts/link-skills.sh` 创建符号链接。
-- **仓库校验**: 修改任何技能或清单后，运行 `python3 scripts/check-repo.py`（无需安装 npm 依赖即可完成全量校验）或 `npm run check-frontmatter` 与 `npm run check-plugin-version`。
+- **仓库校验**: 修改任何技能或清单后，运行 `python3 scripts/check-repo.py`（依赖 Python 3 与 `PyYAML`，可先执行 `pip install pyyaml`；Windows 下若无 `python3` 可改用 `python scripts/check-repo.py`），也可运行 `npm run check-frontmatter` 与 `npm run check-plugin-version`。
 
-注意：正文避免使用破折号（em-dash），统一使用冒号、括号、逗号或短横线连接；所有派发子智能体（Subagent）的技能都必须指示以全新的上下文窗口（fresh context window）启动。
+注意：所有 `.md` 文件（除历史 `CHANGELOG.md` 与 `.changeset/`）禁止使用破折号（U+2014、U+2015、U+2E3A），统一使用冒号、括号、逗号或短横线连接；所有派发子智能体（Subagent）的技能都必须指示以全新的上下文窗口（fresh context window）启动。

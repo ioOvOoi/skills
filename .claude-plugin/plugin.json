@@ -1,13 +1,13 @@
 {
   "name": "ioovooi-ta-skills",
-  "version": "1.6.0",
-  "description": "专为全栈游戏技术美术（UE5 / Godot 4 / Houdini / Blender / ComfyUI / Shader / Git LFS）深度定制的 AI Agent 工作流技能集。",
+  "version": "1.4.0",
+  "description": "专为全栈游戏技术美术（UE5 / Godot 4 / Houdini / Blender / ComfyUI / Shader / Git LFS）深度定制的 AI Agent 工作流技能集，based on Matt Pocock's skills (MIT)。",
   "author": {
-    "name": "ioovooi",
-    "url": "https://github.com/ioovooi/skills"
+    "name": "ioOvOoi",
+    "url": "https://github.com/ioOvOoi/skills"
   },
-  "homepage": "https://github.com/ioovooi/skills/tree/dev",
-  "repository": "https://github.com/ioovooi/skills",
+  "homepage": "https://github.com/ioOvOoi/skills/tree/dev",
+  "repository": "https://github.com/ioOvOoi/skills",
   "license": "MIT",
   "keywords": [
     "technical-art",

@@ -20,7 +20,7 @@ description: "Houdini (VEX/hou/HDA/hython/VAT)、Blender (bpy/bmesh/Geometry Nod
 
 ### 2. 无头优先与正确退出码（Headless-First & Honest Exit Codes）
 
-- **Blender 脚本**：严禁依赖图形界面上下文的 `bpy.ops` 遍历处理数据，一律优先操作 `bpy.data` / `bmesh` / `depsgraph`；在 `blender -b --factory-startup -P` 下运行，且必须在顶层 `try...except` 中捕获异常显式调用 `sys.exit(1)`（防止 Blender Python 报错却返回退出码 `0` 欺骗自动化测试）。
+- **Blender 脚本**：严禁依赖图形界面上下文的 `bpy.ops` 遍历处理数据，一律优先操作 `bpy.data` / `bmesh` / `depsgraph`；在 `blender -b --factory-startup --python-exit-code 1 -P <script.py>` 下运行，脚本内遇到失败或异常直接 `raise` 未捕获异常（若底层触发了 `SystemExit`，需转为 `RuntimeError` 再抛出），不要依赖 `try...except` + `sys.exit(1)`（Blender 仅在收到 `--python-exit-code 1` 且发生未捕获异常时才稳定返回非零退出码）。
 - **Houdini 脚本**：几十万顶点的几何运算必须下沉到 **VEX** 或原生 SOP，Python (`hou` / `hython`) 只做节点参数驱动、ROP 调度与清单组装。
 - **ComfyUI 脚本**：严格区分画布排版用的 `.ui.json` 与供 `/prompt` 接口执行的 `.api.json`，通过稳定的 `_meta.title` 语义标题定位注入节点而非脆弱的数字键名，并始终锁定 `seed` 保证可复现。
 
@@ -37,7 +37,7 @@ description: "Houdini (VEX/hou/HDA/hython/VAT)、Blender (bpy/bmesh/Geometry Nod
    - 纯文本（`.gd`, `.gdshader*`, `.tscn`, `.tres`, `.ush`, `.usf`, `.vex`, `.py`, `.cpp`, `.h`, ComfyUI `*.json`, `*.manifest.json`）进常规 Git 享受清晰 Diff；
    - 美术与 DCC 源二进制（`.uasset`, `.umap`, `.blend`, `.hip`, `.hiplc`, `.hda`, `.hdalc`, `.fbx`, `.glb`, `.exr`, `.hdr`, `.png`, `.tga`, `.dds`）必须匹配 `.gitattributes` `filter=lfs diff=lfs merge=lfs -text`；对不可合并的核心源文件（`.uasset`, `.umap`, `.blend`, `.hip*`, `.hda*`）建议附加 `lockable`，改动前先跑 `git lfs locks` 检查文件锁；
    - **绝对禁止**将 ComfyUI 模型权重（`.safetensors`, `.ckpt`, `.pth`, `.onnx`）、Blender 备份文件（`*.blend1`, `*.blend2`）、Houdini `backup/` 自动备份文件、引擎 `Saved/` / `Intermediate/` / `.godot/` 缓存塞进 Git 或 LFS！
-2. **禁止并行分支同时改写同一 LFS 二进制文件**：二进制文件没有三方文本合并，拆分任务单（`/to-tickets`）与并发构建（`/implement-spec`）时必须将触碰同一 `.blend` / `.hda` / `.uasset` 的工作串行化，或将可变逻辑抽成纯文本外部脚本（`.py` / `.vex` / `.ush` / `.gdshaderinc`）再并发开发！
+2. **禁止并行分支同时改写同一 LFS 二进制文件**：二进制文件没有三方文本合并，拆分任务单（调用 Skill 工具加载 "to-tickets"）与并发构建（调用 Skill 工具加载 "implement-spec"）时必须将触碰同一 `.blend` / `.hda` / `.uasset` 的工作串行化，或将可变逻辑抽成纯文本外部脚本（`.py` / `.vex` / `.ush` / `.gdshaderinc`）再并发开发！
 
 ### 5. 管线与 VEX 代码内嵌可视化流图
 

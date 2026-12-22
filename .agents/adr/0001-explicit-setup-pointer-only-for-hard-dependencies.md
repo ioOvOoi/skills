@@ -1,3 +1,5 @@
+> **历史归档备注（TA `dev` 分支）**：本 ADR 沿自上游 `mattpocock/skills`。文中 `setup-matt-pocock-skills` 对应现名 `setup-ta-skills`，`diagnose` 对应现名 `diagnosing-bugs`。
+
 # Explicit `/setup-matt-pocock-skills` pointer only for hard dependencies
 
 Engineering skills depend on per-repo config (issue tracker, triage label vocabulary, domain doc layout) seeded by `/setup-matt-pocock-skills`. Some skills cannot meaningfully function without that config: they have to publish to a specific issue tracker or apply a specific label string. Others only use it to sharpen output (vocabulary, ADR awareness) and degrade gracefully without it.

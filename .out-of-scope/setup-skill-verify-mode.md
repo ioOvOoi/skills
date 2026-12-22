@@ -1,3 +1,5 @@
+> **历史归档备注（TA `dev` 分支）**：本决策沿自上游 `mattpocock/skills`。文中 `setup-matt-pocock-skills` 对应现名 `setup-ta-skills`。
+
 # Verify/Check Mode for `setup-matt-pocock-skills`
 
 This project will not add a dedicated verify/check mode (or a separate verify skill) for `setup-matt-pocock-skills`.

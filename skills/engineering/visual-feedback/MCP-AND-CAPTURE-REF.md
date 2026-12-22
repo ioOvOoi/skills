@@ -17,11 +17,11 @@ AI Agent 在游戏开发中最致命的弱点是**运行时眼盲（Runtime-Blin
 即使没有开启常驻编辑器 MCP，也绝不退回纯盲写！利用各工具的无头渲染命令在 2~5 秒内吐出验证图：
 
 - **Godot 4 自动抓帧**：
-  编写极简测试场景脚本等待 2~3 帧渲染稳定（`await RenderingServer.frame_post_draw`），调用 `get_viewport().get_texture().get_image().save_png("/tmp/ta_verify.png")` 后 `get_tree().quit()`；或使用 `godot res://ta/gym/lookdev_gym.tscn --write-movie /tmp/frame.png --fixed-fps 60 --quit-after 3` 秒出画面并捕获全部 Shader 编译报错日志。
+  编写极简测试场景脚本等待 2~3 帧渲染稳定（`await RenderingServer.frame_post_draw`），调用 `get_viewport().get_texture().get_image().save_png(out_path)` 后 `get_tree().quit()`（临时路径跨平台处理：Windows 使用 `$env:TEMP\ta_verify.png` 或 `OS.get_environment("TEMP").path_join("ta_verify.png")`，POSIX 使用 `/tmp/ta_verify.png`）；或使用 `godot res://ta/gym/lookdev_gym.tscn --write-movie <temp_dir>/frame.png --fixed-fps 60 --quit-after 3` 捕获画面与全部 Shader 编译报错日志。注意：`--write-movie` 传入 `.png` 路径时会生成带帧号的 PNG 序列（如 `frame00000000.png`）与伴随 `.wav` 音频且要求父目录已存在；同时 `--write-movie` 与 `RenderingServer.frame_post_draw` 在纯 `--headless` Dummy 渲染驱动下**不能出图**，需要真实 GPU 窗口/离屏上下文（Windows 可走后台窗口，Linux 无显示器环境需配合 `xvfb-run`）。
 - **Blender 后台快速出图 (`blender -b`)**：
-  在脚本中将渲染引擎设为 `BLENDER_EEVEE_NEXT` / `BLENDER_EEVEE` 或 `BLENDER_WORKBENCH`（开启法线/MatCap/UV 棋盘格），对目标模型架设三点光照相机（正前 45 度 + 掠射逆光 + 线框叠加），输出 `1024x1024` PNG 到 `/tmp/blender_verify.png`（全程耗时通常 < 3 秒）。
+  在脚本中将渲染引擎设为 `BLENDER_EEVEE`（Blender 4.1 及以前、5.0+）、`BLENDER_EEVEE_NEXT`（仅 Blender 4.2-4.5，5.0+ 已移除）或 `BLENDER_WORKBENCH`（开启法线/MatCap/UV 棋盘格），对目标模型架设三点光照相机（正前 45 度 + 掠射逆光 + 线框叠加），输出 `1024x1024` PNG 到临时目录（Windows 使用 `$env:TEMP\blender_verify.png` 或 Python `tempfile.gettempdir()`，POSIX 使用 `/tmp/blender_verify.png`；全程耗时通常 < 3 秒）。
 - **Unreal Engine 5 自动化截图**：
-  通过 `UnrealEditor-Cmd.exe` 运行 Automation Screenshot 测试或调用 Python `unreal.AutomationLibrary.take_high_res_screenshot` / `SceneCaptureComponent2D` 导出 RenderTarget 到临时目录 PNG。
+  禁用 `-NullRHI`，改用完整编辑器模式运行 `UnrealEditor-Cmd.exe "<Project>.uproject" -ExecutePythonScript="<Script>.py" -unattended -nop4 -nosplash`（区别于纯资产数据检查的 `-run=pythonscript -NullRHI` Commandlet）。调用 `unreal.AutomationLibrary.take_high_res_screenshot` 属于异步请求，脚本不能立即退出，须使用 `@unreal.AutomationScheduler.add_latent_command` 等待 `task.is_task_done()` 后再结束；也可改用 `SceneCaptureComponent2D` 导出 RenderTarget 到临时目录 PNG。
 - **ComfyUI / Houdini 预览图**：
   ComfyUI 直接从 `/view` 接口拉取输出贴图并用 Python `Pillow` 拼接一份 `2x2` 平铺接缝检查图（把原图向右下平移 50% 置于中心，接缝立刻暴雷在图片正中央！）。
 
